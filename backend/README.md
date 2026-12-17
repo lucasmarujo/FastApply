@@ -127,6 +127,8 @@ Mude junto o `api/openapi.yaml`. Um teste falha se uma rota ou uma resposta não
 
 Os testes usam um PostgreSQL de verdade: deixe o `docker compose up -d --wait database` da raiz rodando. Cada teste cria e apaga o próprio banco, sem mexer nos seus dados. Para usar outro servidor, defina `TESTE_BANCO_URL`.
 
+Da raiz, `make check-backend` roda todas as verificações abaixo, e `make test-backend` roda só os testes.
+
 Instale o [golangci-lint v2.16.0](https://github.com/golangci/golangci-lint/releases/tag/v2.16.0), a mesma versão usada no GitHub. O detector de corrida exige CGO habilitado e um compilador C. Rode os comandos em `backend/`.
 
 | Comando | Faz |
