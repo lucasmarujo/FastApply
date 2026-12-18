@@ -2,7 +2,7 @@
 
 API em Go que guarda os dados e vai ligar o portal, o robô e o MCP.
 
-Hoje ela tem o login pelo Discord e guarda as candidaturas de cada pessoa. O portal já usa o login, mas ainda mostra candidaturas de exemplo.
+Hoje ela tem o login pelo Discord, guarda as candidaturas e as entrevistas de cada pessoa e leva as entrevistas para uma agenda do FastApply no Google. O portal já usa o login, mas ainda mostra candidaturas e agenda de exemplo.
 
 ## Rodar
 
@@ -57,6 +57,40 @@ Uma entrevista guarda o `inicio` como instante, em milissegundos, e o `fuso` em 
 
 Só entra quem é membro do servidor em `DISCORD_SERVIDOR_ID`. Não precisa de bot. Quem hospeda a própria cópia usa o ID do próprio servidor.
 
+### Ligar o Google Agenda
+
+A API cria uma agenda **FastApply** na conta Google da pessoa e mantém nela as entrevistas que não terminaram, com lembrete. Remarcar, cancelar e trocar o lembrete chegam ao evento em segundos. A API não lê os outros compromissos da pessoa nem convida ninguém.
+
+O `.env.example` liga o **Google de mentira**, para ninguém precisar de credencial:
+
+1. Entre e marque uma entrevista, como em [Entrar](#entrar).
+2. Abra http://localhost:8080/v1/google-calendar/connect e escolha uma conta na página do Google de mentira. Lá dá para recusar ou entrar sem marcar a permissão da agenda e ver como a API responde.
+3. Abra http://localhost:8080/v1/google-calendar para ver o estado da conexão, e http://localhost:8080/v1/dev/google/agenda para ver os eventos que chegaram em cada conta.
+
+O Google de mentira guarda tudo na memória: reiniciar a API apaga as agendas dele, mas não o que está no banco.
+
+Como a API se comporta:
+
+- **O envio é em segundo plano.** Marcar uma entrevista só grava no banco. A API envia em seguida, até 50 entrevistas por vez. Se o Google falhar ou limitar as chamadas, ela tenta de novo depois de 1 minuto, dobrando a espera até 15 minutos. Uma mudança da pessoa ou o botão Sincronizar (`POST /v1/google-calendar/sync`) tentam na hora.
+- **Os eventos são privados.** Quem enxerga a agenda da pessoa, como um colega do trabalho, vê só "ocupado".
+- **Desconectar mantém os eventos e o acesso.** Religar (`POST /v1/google-calendar/reconnect`) volta à mesma agenda sem abrir o Google. Para tirar o acesso, a pessoa o remove em https://myaccount.google.com/connections.
+- **Trocar de conta Google** cria uma agenda na conta nova. Os eventos da antiga ficam lá, e ainda avisam.
+- **Um evento movido para outra agenda sai do alcance do FastApply.** A permissão só alcança a agenda FastApply: o evento movido fica com o horário antigo e continua avisando, e remarcar cria outro na agenda FastApply.
+- **Se a pessoa apagar a agenda FastApply**, o estado vira `agenda_apagada` e nada é enviado até ela apertar Sincronizar, que cria outra.
+
+### Usar o Google de verdade
+
+1. Em https://console.cloud.google.com, crie um projeto só para a agenda. **Não use o projeto do Gmail do robô (#36).** O Gmail pede permissões de e-mail, que o Google confere com outras exigências; em projetos separados, a tela de consentimento de cada um mostra só o que ele pede, e uma revisão ou bloqueio de um não para o outro.
+2. Em **APIs e serviços**, ative a **Google Calendar API**.
+3. Em **Google Auth Platform**, configure o aplicativo como **Externo**. Em **Acesso a dados**, adicione só a permissão `https://www.googleapis.com/auth/calendar.app.created`. A tela diz se ela exige verificação antes de publicar.
+4. Em **Clientes**, crie um cliente do tipo **Aplicativo da Web**. Em **URIs de redirecionamento autorizados**, adicione `http://localhost:8080/v1/google-calendar/callback`. No ar, use o endereço do portal, como `https://fastapply-three.vercel.app/v1/google-calendar/callback`, porque a hospedagem do portal repassa `/v1` para a API.
+5. No `.env`, mude `GOOGLE_FALSO` para `false` e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_CHAVE_CREDENCIAIS`. Gere a chave com `openssl rand -base64 32`.
+
+> [!WARNING]
+> Enquanto o aplicativo está em modo **Teste**, só entram os usuários de teste cadastrados em **Público-alvo**, e o acesso vence em **7 dias**. Depois disso, a conexão vira `reconectar` e a pessoa precisa conectar de novo. O acesso também vence depois de 6 meses sem uso. Para uso real, publique o aplicativo.
+
+A chave cifra o acesso de cada pessoa no banco. Guarde-a como um segredo, fora do git e do banco. Subir com outra chave não apaga nada: as conexões aparecem como `reconectar` até a chave certa voltar. Trocar a chave de vez obriga todos a conectar de novo.
+
 ## Configuração
 
 A API lê variáveis de ambiente. O arquivo `.env` é só uma ajuda para desenvolver, e a variável do ambiente sempre vence. Nunca suba o `.env`.
@@ -73,12 +107,18 @@ A API lê variáveis de ambiente. O arquivo `.env` é só uma ajuda para desenvo
 | `API_LIMITE_LEITURAS` | Não | Pedidos `GET` por minuto que cada conta pode fazer. O padrão é `120` |
 | `API_LIMITE_ESCRITAS` | Não | Pedidos que mudam algo (`POST`, `PATCH`, `DELETE`) por minuto, por conta. O padrão é `30` |
 | `DISCORD_FALSO` | Não | `true` liga o Discord de mentira. Só funciona em desenvolvimento e em `localhost` |
-| `API_EM_CONTAINER` | Não | `true` deixa o Discord de mentira escutar em `0.0.0.0`, dentro do container. Só o `compose.yaml` da raiz usa, e ele abre a porta só em `127.0.0.1` |
+| `API_EM_CONTAINER` | Não | `true` deixa o Discord e o Google de mentira escutarem em `0.0.0.0`, dentro do container. Só o `compose.yaml` da raiz usa, e ele abre a porta só em `127.0.0.1` |
 | `DISCORD_CLIENT_ID` | Sem o Discord de mentira | Identificação do aplicativo no Discord |
 | `DISCORD_CLIENT_SECRET` | Sem o Discord de mentira | Segredo do aplicativo |
 | `DISCORD_SERVIDOR_ID` | Sem o Discord de mentira | Servidor de que a pessoa precisa ser membro |
+| `GOOGLE_FALSO` | Não | `true` liga o Google de mentira. Só funciona em desenvolvimento e em `localhost` |
+| `GOOGLE_CLIENT_ID` | Para o Google de verdade | Identificação do cliente OAuth no Google Cloud |
+| `GOOGLE_CLIENT_SECRET` | Para o Google de verdade | Segredo do cliente OAuth |
+| `GOOGLE_CHAVE_CREDENCIAIS` | Para o Google de verdade | Chave de 32 bytes em base64 que cifra o acesso de cada pessoa no banco |
 
-Se algo faltar ou estiver errado, a API não sobe e diz qual variável arrumar.
+Se algo faltar ou estiver errado, a API não sobe e diz qual variável arrumar, sem mostrar o valor.
+
+As três variáveis do Google de verdade vão juntas. Sem nenhuma delas e sem `GOOGLE_FALSO`, a API sobe, avisa no log que a agenda está desligada e responde `estado` `indisponivel`; as rotas que mudam a conexão respondem 503. Com só parte delas, a API não sobe.
 
 `API_URL_PUBLICA` e `PORTAL_URL` precisam ter o mesmo nome de host. Em produção, precisam ser o mesmo endereço `https`: a hospedagem do portal repassa `/v1` para a API, e o endereço cadastrado no Discord é o do portal.
 
@@ -106,9 +146,12 @@ A contagem também fica na memória de cada processo: com mais de uma cópia da 
 | `internal/app/` | Monta as rotas a partir da configuração |
 | `internal/application/` | Candidaturas: criar, listar, mudar de etapa, anotar e arquivar |
 | `internal/auth/` | Login, sessões e a proteção das rotas |
+| `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências e o envio em segundo plano |
+| `internal/cookie/` | Cookies da sessão e das tentativas de login e de conexão |
 | `internal/config/` | Leitura e conferência das variáveis de ambiente |
 | `internal/database/` | Conexão, migrações e consultas do PostgreSQL |
 | `internal/discord/` | Conversa com o Discord, e o Discord de mentira |
+| `internal/google/` | Conversa com o Google, e o Google de mentira |
 | `internal/interview/` | Entrevistas: marcar, remarcar, cancelar e consultar por período |
 | `internal/docs/` | A página do Swagger e o contrato publicado |
 | `internal/problem/` | Formato único de erro, o da RFC 9457 |
@@ -152,4 +195,4 @@ O GitHub roda as verificações sem alterar arquivos em todo push na `main` e em
 
 ## Logs
 
-Saem em JSON, uma linha por evento. O registro de cada pedido guarda o modelo da rota, e não o endereço completo, para nenhum dado pessoal ou token parar no log. Login recusado registra só o motivo.
+Saem em JSON, uma linha por evento. O registro de cada pedido guarda o modelo da rota, e não o endereço completo, para nenhum dado pessoal ou token parar no log. Login recusado registra só o motivo. Uma falha do Google registra só a operação, o status e o motivo que ele deu, sem endereço, título, empresa nem credencial.

@@ -38,6 +38,42 @@ type ApplicationStage struct {
 	EnteredAt     time.Time
 }
 
+type GoogleCalendar struct {
+	ID        string
+	AccountID string
+	GoogleID  string
+	CreatedAt time.Time
+}
+
+type GoogleConnection struct {
+	AccountID         string
+	Connected         bool
+	Credential        []byte
+	CalendarID        *string
+	MayCreateCalendar bool
+	Problem           *string
+	Sending           bool
+	ReminderMinutes   int32
+	ChangeCount       int64
+	SyncedCount       int64
+	SyncedAt          *time.Time
+	Failures          int32
+	RetryAt           *time.Time
+	LeaseToken        *string
+	LeaseUntil        *time.Time
+}
+
+type GoogleEvent struct {
+	InterviewID    string
+	CalendarID     string
+	AccountID      string
+	Generation     int32
+	Present        bool
+	SentVersion    *time.Time
+	SentReminder   *int32
+	RefusedVersion *time.Time
+}
+
 type Interview struct {
 	ID             string
 	AccountID      string

@@ -19,6 +19,8 @@ const (
 	InvalidFields   Code = "validacao_falhou"
 	Conflict        Code = "conflito"
 	TooLarge        Code = "pedido_grande"
+	// GoogleUnavailable is this copy of the API running without Google, not Google failing.
+	GoogleUnavailable Code = "google_indisponivel"
 )
 
 // Field says what is wrong with one field of the request.
