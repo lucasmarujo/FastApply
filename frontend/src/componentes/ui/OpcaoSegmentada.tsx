@@ -25,7 +25,7 @@ export function OpcaoSegmentada<T extends string>({ rotulo, opcoes, valor, aoMud
             aria-checked={ativa}
             onClick={() => aoMudar(opcao.valor)}
             className={cn(
-              'relative h-9 rounded-full px-4 texto-botao transition-colors',
+              'relative h-9 shrink-0 rounded-full px-4 whitespace-nowrap texto-botao transition-colors',
               ativa ? 'text-texto-sobre-cor' : 'text-texto-apagado hover:text-texto-principal',
             )}
           >

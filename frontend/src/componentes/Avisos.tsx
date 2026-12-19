@@ -53,7 +53,7 @@ export function Avisos() {
                       nome: 'Desfazer',
                       aoClicar: () => {
                         desfazer()
-                        avisar(null)
+                        avisar({ texto: 'Ação desfeita' })
                       },
                     }
                   : undefined

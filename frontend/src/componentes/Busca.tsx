@@ -12,7 +12,7 @@ import { LogoEmpresa } from './Empresa'
 import { Etapa } from './ui/Etapa'
 
 const MAXIMO = 6
-const TELAS: [Rota, string][] = [
+export const TELAS: [Rota, string][] = [
   ['hoje', 'Hoje'],
   ['candidaturas', 'Candidaturas'],
   ['fila', 'Fila do robô'],

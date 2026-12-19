@@ -171,9 +171,9 @@ export function criarExemplo(agora = Date.now()) {
   })
 
   const pendencias: Pendencia[] = [
-    { id: 'p0', empresa: 'Tacto', cargo: 'AI Engineer', plataforma: 'Lever', respostas: 9 },
-    { id: 'p1', empresa: 'Boreal', cargo: 'Backend Engineer', plataforma: 'Lever', respostas: 7 },
-    { id: 'p2', empresa: 'Kivo', cargo: 'Software Engineer', plataforma: 'Greenhouse', respostas: 11 },
+    { id: 'p0', empresa: 'Tacto', cargo: 'AI Engineer', plataforma: 'Lever', aderencia: 9, respostas: 9 },
+    { id: 'p1', empresa: 'Boreal', cargo: 'Backend Engineer', plataforma: 'Lever', aderencia: 8, respostas: 7 },
+    { id: 'p2', empresa: 'Kivo', cargo: 'Software Engineer', plataforma: 'Greenhouse', aderencia: 8, respostas: 11 },
   ]
 
   return { candidaturas, entrevistas, fila, pendencias }

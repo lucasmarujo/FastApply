@@ -5,11 +5,11 @@ import { Avatar } from '@/componentes/ui/Avatar'
 import { Painel } from '@/componentes/ui/Bloco'
 import { Botao } from '@/componentes/ui/Botao'
 import { Campo } from '@/componentes/ui/Campo'
-import { Icone, type NomeIcone } from '@/componentes/ui/Icone'
-import { faixaDaNota } from '@/dominio/ats'
+import { faixaDaNota, NOTA_BOA } from '@/dominio/ats'
 import { useAts } from '@/estado/ats'
 import { useLoja } from '@/estado/loja'
-import { irPara, type Rota } from '@/estado/rota'
+import { irPara } from '@/estado/rota'
+import { cn } from '@/lib/cn'
 
 const TAMANHO_MAXIMO = 300_000
 
@@ -45,8 +45,8 @@ export default function Perfil() {
 
   return (
     <div className="grid gap-3 px-4 pb-8 lg:grid-cols-[372px_minmax(0,1fr)] lg:px-8">
-      <div className="grid content-start gap-3">
-        <Painel className="flex flex-col gap-4 p-6">
+      <div className="grid content-start gap-3 max-lg:order-last">
+        <Painel className="flex flex-col gap-4 p-6 max-lg:hidden">
           <Avatar nome={nome || pessoa.nome} foto={pessoa.foto} tamanho="g" />
           <div>
             <p className="font-titulo text-[38px] leading-tight font-medium tracking-[-0.5px] text-texto-principal">{nome || pessoa.nome}</p>
@@ -98,18 +98,6 @@ export default function Perfil() {
           )}
           <p className="texto-detalhe">É uma estimativa nossa. Cada empresa usa um robô diferente.</p>
         </section>
-
-        <nav aria-label="Atalhos" className="grid gap-2 lg:hidden">
-          {ATALHOS.map((a) => (
-            <a key={a.rota} href={`#${a.rota}`} className="flex items-center gap-3 rounded-bloco bg-superficie-cartao p-4 text-texto-principal texto-rotulo">
-              <Icone nome={a.icone} />
-              <span className="flex-1">{a.nome}</span>
-              <span aria-hidden className="text-texto-apagado">
-                ›
-              </span>
-            </a>
-          ))}
-        </nav>
       </div>
 
       <Painel
@@ -133,7 +121,7 @@ export default function Perfil() {
           <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-marca-ciano-chip text-marca-ciano-claro texto-micro-forte">
             .tex
           </span>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 max-lg:min-w-40">
             <b className="block text-texto-principal texto-rotulo">{ats.vazio ? 'Nenhum currículo ainda' : `${tex.split('\n').length} linhas de LaTeX`}</b>
             <span id="ajuda-tex" className="block text-texto-apagado texto-detalhe">
               O robô usa este currículo como base para cada vaga. Cole o código ou solte o arquivo aqui.
@@ -186,12 +174,6 @@ export default function Perfil() {
   )
 }
 
-const ATALHOS: { rota: Rota; nome: string; icone: NomeIcone }[] = [
-  { rota: 'analises', nome: 'Análises', icone: 'analises' },
-  { rota: 'mentor', nome: 'Mentor IA', icone: 'mentor' },
-  { rota: 'integracoes', nome: 'Integrações', icone: 'integracoes' },
-]
-
 const TRACOS = 36
 const PONTOS = Array.from({ length: TRACOS }, (_, ordem) => {
   const angulo = ((135 + (ordem * 270) / (TRACOS - 1)) * Math.PI) / 180
@@ -201,11 +183,12 @@ const PONTOS = Array.from({ length: TRACOS }, (_, ordem) => {
   return { ordem, x1, y1, x2, y2 }
 })
 
-/** Medidor da nota: tracinhos num arco de 270 graus. Os cheios são a nota. */
-function Medidor({ nota }: { nota: number }) {
+/** Medidor da nota: tracinhos num arco de 270 graus. Os cheios são a nota. No compacto, o traço branco marca onde a nota passa bem. */
+export function Medidor({ nota, compacto = false }: { nota: number; compacto?: boolean }) {
   const cheios = Math.round((nota / 100) * TRACOS)
+  const meta = PONTOS[Math.round((NOTA_BOA / 100) * TRACOS)]
   return (
-    <div className="relative size-[132px] shrink-0" role="img" aria-label={`Nota ${nota} de 100`}>
+    <span className={cn('relative block shrink-0', compacto ? 'size-24' : 'size-[132px]')} role="img" aria-label={`Nota ${nota} de 100`}>
       <svg viewBox="0 0 132 132" className="size-full" aria-hidden>
         {PONTOS.map((p) => (
           <m.line
@@ -221,11 +204,14 @@ function Medidor({ nota }: { nota: number }) {
             transition={{ delay: p.ordem * 0.008 }}
           />
         ))}
+        {compacto && <line x1={meta.x1} y1={meta.y1} x2={meta.x2} y2={meta.y2} stroke="#ffffff" strokeWidth={5} strokeLinecap="round" />}
       </svg>
       <span aria-hidden className="absolute inset-0 grid place-content-center text-center">
-        <span className="font-titulo text-[40px] leading-none font-medium tabular-nums">{nota}</span>
-        <span className="texto-detalhe">de 100</span>
+        <span className={cn('font-titulo font-medium tabular-nums', compacto ? 'text-[30px] leading-none tracking-[-2px]' : 'text-[40px] leading-none')}>
+          {nota}
+        </span>
+        {!compacto && <span className="texto-detalhe">de 100</span>}
       </span>
-    </div>
+    </span>
   )
 }

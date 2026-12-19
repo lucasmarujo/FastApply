@@ -131,4 +131,5 @@ export function analisarAts(tex: string, demanda: Lacuna[]): AnaliseAts {
   return { nota: criterios.reduce((soma, c) => soma + c.pontos, 0), criterios, lacunas, presentes, vazio: false }
 }
 
-export const faixaDaNota = (nota: number) => (nota >= 80 ? 'Passa bem' : nota >= 60 ? 'Passa raspando' : 'Precisa de ajuste')
+export const NOTA_BOA = 80
+export const faixaDaNota = (nota: number) => (nota >= NOTA_BOA ? 'Passa bem' : nota >= 60 ? 'Passa raspando' : 'Precisa de ajuste')

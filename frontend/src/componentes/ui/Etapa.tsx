@@ -21,6 +21,9 @@ export const FUNDO_DA_ETAPA: Record<NomeEtapa, string> = {
   recusada: 'var(--etapa-recusada)',
 }
 
+/** Fundo do cartão de vaga. Recusada usa o cinza claro nos dois temas, para o texto escuro manter o contraste. */
+export const FUNDO_CARTAO: Record<NomeEtapa, string> = { ...FUNDO_DA_ETAPA, recusada: '#bdbdbd' }
+
 /** Etapa: o ponto colorido sempre vem com o nome, para não depender só da cor. */
 export function Etapa({ etapa, className }: { etapa: NomeEtapa; className?: string }) {
   return (

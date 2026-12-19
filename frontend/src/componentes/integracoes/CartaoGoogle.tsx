@@ -99,7 +99,11 @@ export function CartaoGoogle() {
             <button type="button" onClick={sincronizar} disabled={sinc === 'indo'} className={BOTAO_ESCURO}>
               <span role="status">{ROTULO_SINC[sinc]}</span>
             </button>
-            <Desconectar aviso="As entrevistas param de ir para o Google. As que já estão lá continuam." onConfirmar={desconectarGoogle} />
+            <Desconectar
+              titulo="Desconectar a agenda?"
+              aviso="As entrevistas param de ir para o Google. As que já estão lá continuam."
+              onConfirmar={desconectarGoogle}
+            />
           </div>
         </>
       )}

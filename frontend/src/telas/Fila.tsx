@@ -11,10 +11,11 @@ import { Chip } from '@/componentes/ui/Chip'
 import type { Vaga } from '@/dominio/tipos'
 import { useRoboAtivo } from '@/estado/integracoes'
 import { useLoja } from '@/estado/loja'
+import { cn } from '@/lib/cn'
 
 const DISTANCIA = 110
 const VELOCIDADE = 600
-type Destino = 'enviar' | 'pular'
+export type Destino = 'enviar' | 'pular'
 
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -25,15 +26,15 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
   )
 }
 
-/** A vaga da vez. No celular dá para arrastar: direita envia, esquerda pula. */
-function Vez({ vaga, decidir }: { vaga: Vaga; decidir(destino: Destino): void }) {
+/** A vaga da vez pode ser arrastada: direita envia, esquerda pula. */
+export function Arrastavel({ decidir, className, children }: { decidir(destino: Destino): void; className?: string; children: React.ReactNode }) {
   const x = useMotionValue(0)
   const rotate = useTransform(x, [-300, 300], [-6, 6])
   const enviar = useTransform(x, [20, DISTANCIA], [0, 1])
   const pular = useTransform(x, [-DISTANCIA, -20], [1, 0])
   return (
     <m.div
-      className="relative flex cursor-grab touch-pan-y flex-col gap-5 select-none active:cursor-grabbing"
+      className={cn('relative flex cursor-grab touch-pan-y flex-col select-none active:cursor-grabbing', className)}
       style={{ x, rotate }}
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
@@ -62,6 +63,14 @@ function Vez({ vaga, decidir }: { vaga: Vaga; decidir(destino: Destino): void })
       >
         Pular
       </m.span>
+      {children}
+    </m.div>
+  )
+}
+
+function Vez({ vaga, decidir }: { vaga: Vaga; decidir(destino: Destino): void }) {
+  return (
+    <Arrastavel decidir={decidir} className="gap-5">
       <div className="flex items-center gap-5">
         <Avatar nome={vaga.empresa} tamanho="g" />
         <div className="min-w-0">
@@ -78,12 +87,44 @@ function Vez({ vaga, decidir }: { vaga: Vaga; decidir(destino: Destino): void })
         <Bloco titulo="Combina com você">{vaga.aderencia} de 10</Bloco>
         {vaga.palavras.length > 0 && <Bloco titulo="O robô destaca no currículo">{vaga.palavras.join(' · ')}</Bloco>}
       </div>
-    </m.div>
+    </Arrastavel>
+  )
+}
+
+/** Vagas em que só falta o teste de humano. */
+export function Pendencias() {
+  const { pendencias, concluirPendencia } = useLoja()
+  return (
+    <section className="rounded-cartao bg-marca-amarelo p-6 text-texto-sobre-cor">
+      <h2 className="titulo-card">Pararam no captcha</h2>
+      <p className="mt-1 mb-4 texto-legenda">As respostas já estão prontas. Abra a vaga, passe no teste de humano e marque aqui.</p>
+      <ul className="grid gap-3">
+        <AnimatePresence initial={false}>
+          {pendencias.map((p) => (
+            <m.li key={p.id} layout exit={{ opacity: 0, x: 60 }} className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <b className="block truncate texto-rotulo max-lg:whitespace-normal">{p.empresa}</b>
+                <span className="block truncate texto-detalhe max-lg:whitespace-normal">
+                  {p.cargo} · {p.respostas} respostas
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => concluirPendencia(p.id)}
+                className="h-[38px] shrink-0 rounded-full bg-texto-sobre-cor px-4 text-neutro-branco transition-transform texto-botao active:scale-95"
+              >
+                Já enviei<span className="sr-only"> para {p.empresa}</span>
+              </button>
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+    </section>
   )
 }
 
 export default function Fila() {
-  const { fila, pendencias, enviarVaga, pularVaga, concluirPendencia } = useLoja()
+  const { fila, pendencias, enviarVaga, pularVaga } = useLoja()
   const roboAtivo = useRoboAtivo()
   const [destino, setDestino] = useState<Destino>('enviar')
   const [vaga, ...proximas] = fila
@@ -140,33 +181,7 @@ export default function Fila() {
       </Painel>
 
       <div className="grid content-start gap-3">
-        {pendencias.length > 0 && (
-          <section className="rounded-cartao bg-marca-amarelo p-6 text-texto-sobre-cor">
-            <h2 className="titulo-card">Pararam no captcha</h2>
-            <p className="mt-1 mb-4 texto-legenda">As respostas já estão prontas. Abra a vaga, passe no teste de humano e marque aqui.</p>
-            <ul className="grid gap-3">
-              <AnimatePresence initial={false}>
-                {pendencias.map((p) => (
-                  <m.li key={p.id} layout exit={{ opacity: 0, x: 60 }} className="flex items-center gap-3">
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate texto-rotulo">{p.empresa}</b>
-                      <span className="block truncate texto-detalhe">
-                        {p.cargo} · {p.respostas} respostas
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => concluirPendencia(p.id)}
-                      className="h-[38px] shrink-0 rounded-full bg-texto-sobre-cor px-4 text-neutro-branco transition-transform texto-botao active:scale-95"
-                    >
-                      Já enviei<span className="sr-only"> para {p.empresa}</span>
-                    </button>
-                  </m.li>
-                ))}
-              </AnimatePresence>
-            </ul>
-          </section>
-        )}
+        {pendencias.length > 0 && <Pendencias />}
         {proximas.length > 0 && (
           <Painel>
             <div className="mb-3 flex items-baseline justify-between gap-3">

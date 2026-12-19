@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 import { contemPalavra, texParaTexto } from '@/dominio/ats'
 import { normalizar } from '@/dominio/funil'
 import { ETAPAS, NOME_ETAPA } from '@/dominio/tipos'
+import { enderecoDaVaga } from '@/dominio/vaga'
+import { useDesktop } from '@/estado/largura'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 import { cn } from '@/lib/cn'
@@ -10,40 +12,50 @@ import { dataCurta, haQuanto, hora } from '@/lib/datas'
 import { Avatar } from './ui/Avatar'
 import { Botao } from './ui/Botao'
 import { BotaoRedondo } from './ui/BotaoRedondo'
+import { LinkBotaoSeta } from './ui/BotaoSeta'
 import { AreaTexto } from './ui/Campo'
 import { Chip } from './ui/Chip'
-import { COR_DA_ETAPA } from './ui/Etapa'
+import { COR_DA_ETAPA, FUNDO_CARTAO } from './ui/Etapa'
 
+/** Detalhe da candidatura: um painel no desktop (D03) e uma tela cheia no mobile (M07). */
 export function DetalheCandidatura({ id }: { id: string }) {
   const candidatura = useLoja((s) => s.candidaturas.find((c) => c.id === id))
   const entrevista = useLoja((s) => s.entrevistas.find((e) => e.candidaturaId === id))
   const tex = useLoja((s) => s.perfil.tex)
   const { mover, anotar, arquivar } = useLoja.getState()
   const fechar = useTela((s) => s.fechar)
+  const desktop = useDesktop()
   const curriculo = useMemo(() => normalizar(texParaTexto(tex)), [tex])
   if (!candidatura) return null
   const { empresa, cargo, plataforma, etapa, aderencia, salario, palavras, historico, peloRobo, notas } = candidatura
+  const guardar = () => {
+    arquivar([id])
+    fechar()
+  }
 
   return (
-    <div className="flex min-h-full flex-col gap-6 p-6 sm:p-10">
-      <BotaoRedondo acao="voltar" aria-label="Voltar" onClick={fechar} className="sm:hidden" />
-      <header className="flex items-start gap-5">
+    <div className="flex min-h-full flex-col gap-6 lg:p-10 max-lg:mx-auto max-lg:w-full max-lg:max-w-[640px] max-lg:gap-5 max-lg:px-4 max-lg:pt-3 max-lg:pb-0">
+      {!desktop && <BotaoRedondo acao="voltar" aria-label="Voltar" onClick={fechar} className="-mb-1" />}
+      <header className="flex items-start gap-5 max-lg:items-center max-lg:gap-4">
         <Avatar nome={empresa} tamanho="g" />
         <div className="min-w-0 flex-1">
-          <h2 id="titulo-modal" className="truncate font-titulo text-[44px] leading-tight font-medium tracking-[-1px] text-texto-principal">
+          <h2
+            id="titulo-modal"
+            className="truncate font-titulo text-[44px] leading-tight font-medium tracking-[-1px] text-texto-principal max-lg:text-[36px] max-lg:tracking-normal"
+          >
             {empresa}
           </h2>
           <p className="text-texto-apagado texto-corpo">
             {cargo} · {plataforma}
           </p>
         </div>
-        <BotaoRedondo acao="fechar" aria-label="Fechar" onClick={fechar} className="max-sm:hidden" />
+        {desktop && <BotaoRedondo acao="fechar" aria-label="Fechar" onClick={fechar} />}
       </header>
 
       <div
         role="radiogroup"
         aria-label="Etapa"
-        className="flex shrink-0 gap-1 self-start overflow-x-auto rounded-full bg-superficie-elevada p-1 max-sm:self-stretch"
+        className="flex shrink-0 gap-1 self-start overflow-x-auto rounded-full bg-superficie-elevada p-1 max-lg:max-w-full max-lg:[scrollbar-width:none] max-sm:self-stretch"
       >
         {ETAPAS.map((opcao) => {
           const ativa = opcao === etapa
@@ -63,7 +75,7 @@ export function DetalheCandidatura({ id }: { id: string }) {
                 <m.span
                   layoutId="etapa-ativa"
                   className="absolute inset-0 rounded-full"
-                  style={{ background: etapa === 'recusada' ? '#bdbdbd' : COR_DA_ETAPA[etapa] }}
+                  style={{ background: !desktop ? FUNDO_CARTAO[etapa] : etapa === 'recusada' ? '#bdbdbd' : COR_DA_ETAPA[etapa] }}
                 />
               )}
               <span className="relative">{NOME_ETAPA[opcao]}</span>
@@ -74,7 +86,7 @@ export function DetalheCandidatura({ id }: { id: string }) {
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <section>
-          <dl className="mb-7 grid grid-cols-2 gap-x-4 gap-y-4">
+          <dl className="mb-7 grid grid-cols-2 gap-x-4 gap-y-4 max-lg:mb-5 max-lg:rounded-[20px] max-lg:bg-superficie-cartao max-lg:p-[18px]">
             {[
               ['Plataforma', plataforma],
               ['Salário', salario ?? 'Não informado'],
@@ -91,12 +103,12 @@ export function DetalheCandidatura({ id }: { id: string }) {
             <>
               <h3 className="text-texto-principal texto-corpo-forte">O que a vaga pede</h3>
               <p className="mt-1 mb-3 text-texto-apagado texto-detalhe">Comparado com o currículo do seu perfil.</p>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap items-center gap-2">
                 {palavras.map((palavra) => {
                   const tem = contemPalavra(curriculo, palavra)
                   return (
                     <li key={palavra}>
-                      <Chip tipo={tem ? 'sucesso' : 'neutro'} className="gap-1.5">
+                      <Chip tipo={tem ? 'sucesso' : desktop ? 'neutro' : 'alerta'} className="gap-1.5">
                         <span aria-hidden>{tem ? '✓' : '✕'}</span>
                         <span className="sr-only">{tem ? 'Você tem: ' : 'Falta: '}</span>
                         {palavra}
@@ -154,17 +166,28 @@ export function DetalheCandidatura({ id }: { id: string }) {
         placeholder="Com quem falou, o que perguntar, o que combinou"
       />
 
-      <footer className="mt-auto flex items-center justify-between gap-3">
-        <Botao
-          tipo="fantasma"
-          onClick={() => {
-            arquivar([id])
-            fechar()
-          }}
-        >
-          Arquivar
-        </Botao>
-      </footer>
+      {desktop ? (
+        <footer className="mt-auto flex items-center justify-between gap-3">
+          <Botao tipo="fantasma" onClick={guardar}>
+            Arquivar
+          </Botao>
+        </footer>
+      ) : (
+        <footer className="sticky bottom-0 -mx-4 mt-auto flex items-center gap-2 bg-superficie-fundo px-4 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+          <Botao tipo="escuro" tamanho="g" onClick={guardar} className="max-[359px]:px-4">
+            Arquivar
+          </Botao>
+          <LinkBotaoSeta
+            tipo="primario"
+            href={enderecoDaVaga(candidatura)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-w-0 flex-1 whitespace-nowrap max-[359px]:gap-1 max-[359px]:pl-4"
+          >
+            Buscar a vaga
+          </LinkBotaoSeta>
+        </footer>
+      )}
     </div>
   )
 }

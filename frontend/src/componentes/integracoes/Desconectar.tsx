@@ -1,10 +1,49 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useDesktop } from '@/estado/largura'
 import { cn } from '@/lib/cn'
+import { Botao } from '../ui/Botao'
+import { Dialogo } from '../ui/Dialogo'
 
 const BOTAO = 'h-11 rounded-full px-[22px] texto-rotulo transition-transform active:scale-95'
 
-/** Desconectar pede certeza antes (D04): explica o que acontece e deixa o "Deixar ligado" com o foco. */
-export function Desconectar({ aviso, onConfirmar, className }: { aviso: string; onConfirmar(): void; className?: string }) {
+type Props = { titulo: string; aviso: string; onConfirmar(): void; className?: string }
+
+/** Desconectar pede certeza antes: no próprio cartão no desktop (D04), num diálogo à frente da tela no mobile (M14). */
+export function Desconectar(props: Props) {
+  return useDesktop() ? <NoCartao {...props} /> : <NoDialogo {...props} />
+}
+
+function NoDialogo({ titulo, aviso, onConfirmar, className }: Props) {
+  const [aberto, setAberto] = useState(false)
+  const id = useId()
+  const fechar = () => setAberto(false)
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => setAberto(true)} className={cn(BOTAO, 'bg-neutro-branco text-texto-sobre-cor', className)}>
+        Desconectar
+      </button>
+      <Dialogo aberto={aberto} aoFechar={fechar} forma="alerta" rotulo={id}>
+        <div className="p-7 max-[359px]:p-5">
+          <h2 id={id} className="text-texto-principal titulo-card">
+            {titulo}
+          </h2>
+          <p className="mt-2 text-texto-apagado texto-corpo">{aviso}</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <Botao tipo="fantasma" onClick={fechar} className="max-[359px]:px-4">
+              Deixar ligado
+            </Botao>
+            <Botao tipo="perigo" onClick={onConfirmar} className="max-[359px]:px-4">
+              Desconectar
+            </Botao>
+          </div>
+        </div>
+      </Dialogo>
+    </>
+  )
+}
+
+/** Explica o que acontece e deixa o "Deixar ligado" com o foco. */
+function NoCartao({ aviso, onConfirmar, className }: Props) {
   const [certeza, setCerteza] = useState(false)
   const ficar = useRef<HTMLButtonElement>(null)
   useEffect(() => {

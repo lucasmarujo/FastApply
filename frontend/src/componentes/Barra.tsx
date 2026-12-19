@@ -38,13 +38,13 @@ const SECOES: { titulo: string; itens: Item[] }[] = [
   },
 ]
 
-/** No mobile, as telas que não têm aba abrem a partir do Perfil, então a aba Perfil fica marcada nelas. */
-const ABAS: (Item & { tambem?: Rota[] })[] = [
+/** No mobile, as telas que não têm aba abrem a partir do Perfil e mostram o botão voltar no lugar da barra. */
+const ABAS: Item[] = [
   { rota: 'hoje', nome: 'Hoje', icone: 'inicio' },
   { rota: 'candidaturas', nome: 'Quadro', icone: 'candidaturas' },
   { rota: 'fila', nome: 'Fila', icone: 'fila' },
   { rota: 'agenda', nome: 'Agenda', icone: 'agenda' },
-  { rota: 'perfil', nome: 'Perfil', icone: 'perfil', tambem: ['analises', 'mentor', 'integracoes'] },
+  { rota: 'perfil', nome: 'Perfil', icone: 'perfil' },
 ]
 
 /** Os números ao lado de cada tela. Integrações conta o que precisa de você: conta sem login ou robô desconectado. */
@@ -153,6 +153,7 @@ function Conta() {
 /** Lateral expandida (desktop) e barra de abas (mobile). */
 export function Barra({ rota }: { rota: Rota }) {
   const contagens = useContagens()
+  const temAba = ABAS.some((aba) => aba.rota === rota)
   return (
     <>
       <aside className="hidden w-[248px] shrink-0 flex-col gap-0.5 px-4 pt-6 pb-4 lg:flex">
@@ -200,41 +201,43 @@ export function Barra({ rota }: { rota: Rota }) {
         </div>
       </aside>
 
-      <nav
-        aria-label="Abas"
-        className="fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-30 flex h-[76px] items-center justify-between rounded-[30px] bg-superficie-lateral px-1.5 py-2.5 sombra-flutuante lg:hidden"
-      >
-        {ABAS.map((aba) => {
-          const ativa = aba.rota === rota || (aba.tambem?.includes(rota) ?? false)
-          const fila = aba.rota === 'fila' ? (contagens.fila?.valor ?? 0) : 0
-          return (
-            <m.a
-              key={aba.rota}
-              href={`#${aba.rota}`}
-              aria-current={ativa ? 'page' : undefined}
-              initial={false}
-              animate={ativa ? 'pulso' : 'parado'}
-              className={cn(
-                'relative flex h-14 flex-1 flex-col items-center justify-center gap-1.5 rounded-[22px] transition-colors',
-                ativa ? 'text-texto-principal texto-micro-forte' : 'text-texto-fraco texto-micro',
-              )}
-            >
-              <span className="relative">
-                <Icone nome={aba.icone} className={ativa ? 'text-texto-principal' : 'text-texto-apagado'} />
-                {fila > 0 && (
-                  <span className="absolute -top-2 left-3.5 rounded-full bg-marca-rosa px-1.5 py-0.5 text-texto-sobre-cor tabular-nums texto-selo">
-                    <m.span key={fila} aria-hidden className="inline-block" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
-                      {fila}
-                    </m.span>
-                    <span className="sr-only">, {fila} vagas esperando</span>
-                  </span>
+      {temAba && (
+        <nav
+          aria-label="Abas"
+          className="fixed right-[max(16px,env(safe-area-inset-right))] left-[max(16px,env(safe-area-inset-left))] bottom-[max(16px,env(safe-area-inset-bottom))] z-30 flex h-[76px] items-center justify-between rounded-[30px] bg-superficie-lateral px-1.5 py-2.5 sombra-flutuante lg:hidden"
+        >
+          {ABAS.map((aba) => {
+            const ativa = aba.rota === rota
+            const fila = aba.rota === 'fila' ? (contagens.fila?.valor ?? 0) : 0
+            return (
+              <m.a
+                key={aba.rota}
+                href={`#${aba.rota}`}
+                aria-current={ativa ? 'page' : undefined}
+                initial={false}
+                animate={ativa ? 'pulso' : 'parado'}
+                className={cn(
+                  'relative flex h-14 flex-1 flex-col items-center justify-center gap-1.5 rounded-[22px] transition-colors',
+                  ativa ? 'text-texto-principal texto-micro-forte' : 'text-texto-fraco texto-micro',
                 )}
-              </span>
-              {aba.nome}
-            </m.a>
-          )
-        })}
-      </nav>
+              >
+                <span className="relative">
+                  <Icone nome={aba.icone} className={ativa ? 'text-texto-principal' : 'text-texto-apagado'} />
+                  {fila > 0 && (
+                    <span className="absolute -top-2 left-3.5 rounded-full bg-marca-rosa px-1.5 py-0.5 text-texto-sobre-cor tabular-nums texto-selo">
+                      <m.span key={fila} aria-hidden className="inline-block" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+                        {fila}
+                      </m.span>
+                      <span className="sr-only">, {fila} vagas esperando</span>
+                    </span>
+                  )}
+                </span>
+                {aba.nome}
+              </m.a>
+            )
+          })}
+        </nav>
+      )}
     </>
   )
 }

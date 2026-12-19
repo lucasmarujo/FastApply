@@ -67,6 +67,7 @@ export type Pendencia = {
   empresa: string
   cargo: string
   plataforma: Plataforma
+  aderencia: number
   respostas: number
 }
 

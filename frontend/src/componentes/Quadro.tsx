@@ -28,7 +28,7 @@ import { useTela } from '@/estado/tela'
 import { cn } from '@/lib/cn'
 import { haQuanto } from '@/lib/datas'
 import { Chip } from './ui/Chip'
-import { COR_DA_ETAPA, FUNDO_DA_ETAPA } from './ui/Etapa'
+import { COR_DA_ETAPA, FUNDO_CARTAO } from './ui/Etapa'
 
 const ALTURA_CARTAO = 206
 const PASSOS = ETAPAS_FUNIL.length
@@ -93,9 +93,6 @@ function SetaPequena() {
     </svg>
   )
 }
-
-/** Recusada usa o cinza claro nos dois temas, para o texto escuro do cartão manter o contraste. */
-const FUNDO_CARTAO: Record<Etapa, string> = { ...FUNDO_DA_ETAPA, recusada: '#bdbdbd' }
 
 const CLASSE_CARTAO = 'flex h-[196px] w-full flex-col rounded-[20px] p-4 text-left text-texto-sobre-cor'
 

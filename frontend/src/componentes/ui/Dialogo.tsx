@@ -1,6 +1,7 @@
 import { AnimatePresence, type PanInfo, useDragControls, useIsPresent, type Variants } from 'motion/react'
 import * as m from 'motion/react-m'
-import { type ReactNode, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { useDesktop } from '@/estado/largura'
 import { cn } from '@/lib/cn'
 import { Alca } from './Alca'
 import { useDialogoAberto } from './dialogoAberto'
@@ -8,8 +9,9 @@ import { useDialogoAberto } from './dialogoAberto'
 /**
  * central: o modal no meio da tela (D01), que no mobile vira folha de baixo com alça (M11).
  * lateral: o painel colado à direita (D03), que no mobile ocupa a tela inteira (M07).
+ * alerta: a pergunta curta, no meio da tela também no mobile (M14).
  */
-export type FormaDoDialogo = 'central' | 'lateral'
+export type FormaDoDialogo = 'central' | 'lateral' | 'alerta'
 
 type Props = {
   aberto: boolean
@@ -23,23 +25,17 @@ type Props = {
   children: ReactNode
 }
 
-const CELULAR = '(max-width: 639px)'
 const ARRASTO_PARA_FECHAR = 120
-
-function ouvirTela(avisar: () => void) {
-  const consulta = matchMedia(CELULAR)
-  consulta.addEventListener('change', avisar)
-  return () => consulta.removeEventListener('change', avisar)
-}
-
-function useCelular() {
-  return useSyncExternalStore(ouvirTela, () => matchMedia(CELULAR).matches)
-}
 
 const SAIDA = { type: 'tween', ease: [0.4, 0, 1, 1], duration: 0.18 } as const
 
-const ENTRADA: Record<'central' | 'lateral' | 'folha' | 'pagina', Variants> = {
-  central: { fora: { opacity: 0, scale: 0.96, y: 12, transition: SAIDA }, dentro: { opacity: 1, scale: 1, y: 0 } },
+const NO_MEIO: Variants = { fora: { opacity: 0, scale: 0.96, y: 12, transition: SAIDA }, dentro: { opacity: 1, scale: 1, y: 0 } }
+
+const NO_MOBILE = { central: 'folha', lateral: 'pagina', alerta: 'alerta' } as const
+
+const ENTRADA: Record<FormaDoDialogo | 'folha' | 'pagina', Variants> = {
+  central: NO_MEIO,
+  alerta: NO_MEIO,
   lateral: { fora: { x: '100%', transition: SAIDA }, dentro: { x: 0 } },
   folha: { fora: { y: '100%', transition: SAIDA }, dentro: { y: 0 } },
   pagina: { fora: { x: '100%', transition: SAIDA }, dentro: { x: 0 } },
@@ -47,6 +43,7 @@ const ENTRADA: Record<'central' | 'lateral' | 'folha' | 'pagina', Variants> = {
 
 const PAINEL: Record<keyof typeof ENTRADA, string> = {
   central: 'w-[min(520px,calc(100%-32px))] max-h-[calc(100dvh-32px)] rounded-[32px]',
+  alerta: 'w-[min(358px,calc(100%-32px))] max-h-[calc(100dvh-32px)] rounded-[28px]',
   lateral: 'fixed inset-y-0 right-0 w-[min(712px,100%)] rounded-l-[32px]',
   folha: 'fixed inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[32px] pb-[env(safe-area-inset-bottom)]',
   pagina: 'fixed inset-0 pt-[env(safe-area-inset-top)]',
@@ -59,9 +56,9 @@ export function Dialogo(props: Props) {
 
 function Camada({ aoFechar, forma, rotulo, origem, className, children }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null)
-  const celular = useCelular()
-  const tipo = celular ? (forma === 'central' ? 'folha' : 'pagina') : forma
+  const tipo = useDesktop() ? forma : NO_MOBILE[forma]
   const arrasto = useDragControls()
+  const arrastou = useRef(false)
   const fechar = useRef(aoFechar)
   useLayoutEffect(() => {
     fechar.current = aoFechar
@@ -122,13 +119,28 @@ function Camada({ aoFechar, forma, rotulo, origem, className, children }: Props)
         dragControls={arrasto}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.6 }}
+        onDragStart={() => {
+          arrastou.current = true
+        }}
         onDragEnd={soltar}
         className={cn('relative flex flex-col overflow-hidden bg-superficie-cartao', PAINEL[tipo], className)}
       >
         {tipo === 'folha' && (
-          <div className="shrink-0 cursor-grab touch-none pt-3 pb-1 active:cursor-grabbing" onPointerDown={(e) => arrasto.start(e)}>
+          <button
+            type="button"
+            aria-label="Fechar"
+            className="grid h-[35px] w-full shrink-0 cursor-grab touch-none place-items-center active:cursor-grabbing"
+            onPointerDown={(e) => {
+              arrastou.current = false
+              arrasto.start(e)
+            }}
+            onClick={(e) => {
+              // Soltar a alça depois de um arrasto curto também gera um clique, que não pode fechar. No teclado, detail é 0.
+              if (e.detail === 0 || !arrastou.current) fechar.current()
+            }}
+          >
             <Alca />
-          </div>
+          </button>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
       </m.div>

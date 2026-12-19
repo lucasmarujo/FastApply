@@ -32,7 +32,13 @@ beforeAll(() => {
   // Sem popover, a camada do aviso fica fechada para o jsdom: por isso o hidden: true nas buscas do aviso.
   HTMLElement.prototype.showPopover = () => {}
   HTMLElement.prototype.hidePopover = () => {}
-  window.matchMedia = ((media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  // A largura do desktop. As folhas do mobile estão em mobile.test.tsx.
+  window.matchMedia = ((media: string) => ({
+    matches: media.includes('min-width'),
+    media,
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia
 })
 beforeEach(() => {
   useLoja.setState(loja, true)
@@ -102,6 +108,7 @@ describe('aviso', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer', hidden: true }))
     expect(useLoja.getState().candidaturas[0].etapa).toBe(etapa)
-    await waitFor(() => expect(screen.queryByRole('status', { hidden: true })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Ação desfeita'))
+    expect(screen.queryByRole('button', { name: 'Desfazer', hidden: true })).not.toBeInTheDocument()
   })
 })

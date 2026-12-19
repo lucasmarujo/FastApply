@@ -11,16 +11,16 @@ import { type Recado, useLoja } from '@/estado/loja'
 
 const TEMPO_PENSANDO = 700
 const TOP_GAPS = 6
-const TAMANHO_MAXIMO = 500
+export const TAMANHO_MAXIMO = 500
 
-export default function Mentor() {
+/** A conversa com o mentor: os recados, a pergunta que está sendo escrita e a resposta. Vale para o desktop e o mobile. */
+export function useConversa() {
   const { recados, adicionarRecado, candidaturas, perfil } = useLoja()
   const ats = useAts(perfil.tex)
   const { total } = useDemanda()
   const [texto, setTexto] = useState('')
   const [pensando, setPensando] = useState(false)
   const conversa = useRef<HTMLDivElement>(null)
-  const campo = useRef<HTMLInputElement>(null)
   const relogio = useRef<ReturnType<typeof setTimeout>>(undefined)
   const taxas = useMemo(() => taxaPorPlataforma(candidaturas), [candidaturas])
 
@@ -41,6 +41,12 @@ export default function Mentor() {
     }, TEMPO_PENSANDO)
   }
 
+  return { recados, ats, total, texto, setTexto, pensando, perguntar, conversa }
+}
+
+export default function Mentor() {
+  const { recados, ats, total, texto, setTexto, pensando, perguntar, conversa } = useConversa()
+  const campo = useRef<HTMLInputElement>(null)
   return (
     <div className="grid h-full gap-3 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_352px] lg:px-8">
       <section aria-label="Conversa com o mentor" className="flex min-h-[480px] flex-col rounded-cartao bg-superficie-cartao p-4 sm:p-7">

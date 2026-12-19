@@ -16,10 +16,16 @@ export function usePessoa() {
   return { nome: conta?.nome || nomePerfil, usuario: conta?.usuario ?? null, foto: conta?.foto_url ?? null }
 }
 
-type Props = { posicao: 'acima' | 'abaixo'; className?: string; gatilho: (aberto: boolean) => ReactNode; rotulo: string }
+type Props = {
+  posicao: 'acima' | 'abaixo'
+  className?: string
+  gatilho: (aberto: boolean) => ReactNode
+  rotulo: string
+  acoes?: { nome: string; fazer: () => void }[]
+}
 
 /** Menu da conta (D09): ver o perfil, trocar o tema e sair. */
-export function MenuConta({ posicao, className, gatilho, rotulo }: Props) {
+export function MenuConta({ posicao, className, gatilho, rotulo, acoes = [] }: Props) {
   const [aberto, setAberto] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   const menu = useId()
@@ -85,6 +91,19 @@ export function MenuConta({ posicao, className, gatilho, rotulo }: Props) {
                 {pessoa.usuario && <p className="truncate text-texto-apagado texto-detalhe">{pessoa.usuario} no Discord</p>}
               </div>
             </div>
+            {acoes.map((acao) => (
+              <ItemMenu
+                key={acao.nome}
+                role="menuitem"
+                onClick={escolher(() => {
+                  // O item some com o menu. O foco vai para o botão da conta, que o recebe de volta quando a busca ou o modal fechar.
+                  caixa.current?.querySelector<HTMLButtonElement>('button')?.focus()
+                  acao.fazer()
+                })}
+              >
+                {acao.nome}
+              </ItemMenu>
+            ))}
             <ItemMenu role="menuitem" onClick={escolher(() => irPara('perfil'))}>
               Ver perfil
             </ItemMenu>

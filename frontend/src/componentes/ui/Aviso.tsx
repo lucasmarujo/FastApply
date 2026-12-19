@@ -11,7 +11,7 @@ export function Aviso({ texto, acao, className }: { texto: ReactNode; acao?: { n
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-status-verde-fundo text-sm font-semibold text-status-verde">
         ✓
       </span>
-      <span className="min-w-0 truncate text-texto-principal texto-rotulo-medio">{texto}</span>
+      <span className="min-w-0 truncate text-texto-principal texto-rotulo-medio max-lg:line-clamp-2 max-lg:whitespace-normal">{texto}</span>
       {acao && (
         <button
           type="button"

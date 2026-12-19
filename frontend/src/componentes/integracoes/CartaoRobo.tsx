@@ -45,7 +45,7 @@ function Conectado() {
       </p>
       <p className="-mt-3 texto-detalhe">Último sinal às {hora(ultimoSinal)}. Roda às 9h e às 19h.</p>
       <div className="mt-auto flex flex-wrap gap-2">
-        <Desconectar aviso="O robô para de enviar e some daqui. Suas candidaturas ficam salvas." onConfirmar={desconectarRobo} />
+        <Desconectar titulo="Desconectar o robô?" aviso="O robô para de enviar e some daqui. Suas candidaturas ficam salvas." onConfirmar={desconectarRobo} />
       </div>
     </section>
   )
@@ -77,8 +77,46 @@ export function ContasDoRobo() {
   )
 }
 
+/** Os botões de menos e mais do limite por dia de uma conta. */
+export function LimitePorDia({ conta, teto }: { conta: ContaDoRobo; teto: number }) {
+  const mudarTeto = useIntegracoes((s) => s.mudarTeto)
+  return (
+    <div role="group" aria-label={`Limite por dia: ${conta}`} className="flex items-center gap-1">
+      <button type="button" aria-label="Diminuir" disabled={teto === 0} onClick={() => mudarTeto(conta, teto - 1)} className={BOTAO_TETO}>
+        −
+      </button>
+      <m.output
+        key={teto}
+        initial={{ y: -6, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        className="w-9 text-center text-texto-principal tabular-nums texto-rotulo"
+      >
+        {teto}
+      </m.output>
+      <button type="button" aria-label="Aumentar" disabled={teto === TETO_SEGURO} onClick={() => mudarTeto(conta, teto + 1)} className={BOTAO_TETO}>
+        +
+      </button>
+    </div>
+  )
+}
+
+/** O passo a passo para entrar de novo numa conta com o login vencido. */
+export function ArrumarLogin({ conta }: { conta: ContaDoRobo }) {
+  const religarConta = useIntegracoes((s) => s.religarConta)
+  return (
+    <div className="grid gap-3">
+      <p className="text-texto-suave texto-legenda">
+        As vagas da {conta} estão esperando. Rode isto na máquina do robô e entre na sua conta. A senha nunca passa por aqui.
+      </p>
+      <Comando texto={`sh navegador/tela-remota.sh ${PERFIL_NAVEGADOR[conta]}`} />
+      <Botao tipo="claro" tamanho="p" className="justify-self-start" onClick={() => religarConta(conta)}>
+        Já entrei
+      </Botao>
+    </div>
+  )
+}
+
 function LinhaConta({ conta, dados: { logada, teto }, enviadas }: { conta: ContaDoRobo; dados: Conta; enviadas: number }) {
-  const { mudarTeto, religarConta } = useIntegracoes.getState()
   const [arrumando, setArrumando] = useState(false)
   return (
     <m.li layout className={logada ? 'rounded-bloco p-3' : 'rounded-bloco bg-superficie-elevada p-3'}>
@@ -96,22 +134,7 @@ function LinhaConta({ conta, dados: { logada, teto }, enviadas }: { conta: Conta
             <span aria-hidden className="hidden h-1.5 w-40 overflow-hidden rounded-full bg-superficie-elevada sm:block">
               <span className="block h-full rounded-full bg-marca-ciano" style={{ width: `${teto === 0 ? 0 : Math.min(100, (enviadas / teto) * 100)}%` }} />
             </span>
-            <div role="group" aria-label={`Limite por dia: ${conta}`} className="flex items-center gap-1">
-              <button type="button" aria-label="Diminuir" disabled={teto === 0} onClick={() => mudarTeto(conta, teto - 1)} className={BOTAO_TETO}>
-                −
-              </button>
-              <m.output
-                key={teto}
-                initial={{ y: -6, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                className="w-9 text-center text-texto-principal tabular-nums texto-rotulo"
-              >
-                {teto}
-              </m.output>
-              <button type="button" aria-label="Aumentar" disabled={teto === TETO_SEGURO} onClick={() => mudarTeto(conta, teto + 1)} className={BOTAO_TETO}>
-                +
-              </button>
-            </div>
+            <LimitePorDia conta={conta} teto={teto} />
           </>
         ) : (
           <Botao tamanho="p" aria-expanded={arrumando} onClick={() => setArrumando((a) => !a)}>
@@ -120,14 +143,8 @@ function LinhaConta({ conta, dados: { logada, teto }, enviadas }: { conta: Conta
         )}
       </div>
       {!logada && arrumando && (
-        <m.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-4 grid gap-3">
-          <p className="text-texto-suave texto-legenda">
-            As vagas da {conta} estão esperando. Rode isto na máquina do robô e entre na sua conta. A senha nunca passa por aqui.
-          </p>
-          <Comando texto={`sh navegador/tela-remota.sh ${PERFIL_NAVEGADOR[conta]}`} />
-          <Botao tipo="claro" tamanho="p" className="justify-self-start" onClick={() => religarConta(conta)}>
-            Já entrei
-          </Botao>
+        <m.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
+          <ArrumarLogin conta={conta} />
         </m.div>
       )}
     </m.li>
@@ -136,7 +153,7 @@ function LinhaConta({ conta, dados: { logada, teto }, enviadas }: { conta: Conta
 
 const novoConvite = () => ({ codigo: gerarCodigo(), venceEm: Date.now() + VALIDADE_DO_CODIGO })
 
-function Parear() {
+export function Parear() {
   const conectar = useIntegracoes((s) => s.conectarRobo)
   const [convite, setConvite] = useState(novoConvite)
   const [agora, setAgora] = useState(() => Date.now())

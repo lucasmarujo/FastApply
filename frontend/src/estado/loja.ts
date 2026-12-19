@@ -134,10 +134,10 @@ export const useLoja = create<Loja>((set, get) => ({
   concluirPendencia(id) {
     const pendencia = get().pendencias.find((p) => p.id === id)
     if (!pendencia) return
-    const { empresa, cargo, plataforma } = pendencia
+    const { empresa, cargo, plataforma, aderencia } = pendencia
     set(({ pendencias, candidaturas }) => ({
       pendencias: pendencias.filter((p) => p.id !== id),
-      candidaturas: [novaCandidatura({ empresa, cargo, plataforma }), ...candidaturas],
+      candidaturas: [novaCandidatura({ empresa, cargo, plataforma, aderencia }), ...candidaturas],
       aviso: { texto: `${empresa} concluída` },
     }))
   },

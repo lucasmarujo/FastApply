@@ -383,15 +383,20 @@
   overflow: visible;
   pointer-events: none;
 }
-@media (width < 64rem) {
-  #avisos {
-    bottom: 120px;
-  }
-}
 #avisos > * {
   pointer-events: auto;
   width: fit-content;
   margin-inline: auto;
+}
+/* No mobile, o aviso fica embaixo, 20px acima da barra de abas (16 de margem e 76 de altura). */
+@media (width < 64rem) {
+  #avisos {
+    inset: auto 0 calc(max(16px, env(safe-area-inset-bottom)) + 96px);
+    padding: 0 16px;
+  }
+  #avisos > * {
+    margin-inline: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

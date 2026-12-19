@@ -6,12 +6,12 @@ import { resumo, taxaPorAderencia, taxaPorPlataforma } from '@/dominio/funil'
 import { useLoja } from '@/estado/loja'
 import { diasEntre } from '@/lib/datas'
 
-const PERIODOS = [
+export const PERIODOS = [
   { valor: '30', nome: '30 dias' },
   { valor: '60', nome: '60 dias' },
   { valor: 'tudo', nome: 'Tudo' },
 ] as const
-type Periodo = (typeof PERIODOS)[number]['valor']
+export type Periodo = (typeof PERIODOS)[number]['valor']
 const porcento = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 })
 
 export default function Analises() {

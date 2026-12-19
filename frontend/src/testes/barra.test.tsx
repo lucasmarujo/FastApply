@@ -33,14 +33,13 @@ describe('barra lateral', () => {
     const fila = useLoja.getState().fila.length
     expect(within(lateral).getByRole('link', { name: `Fila do robô, ${fila} vagas esperando` })).toBeInTheDocument()
   })
-  it('no mobile, as telas sem aba marcam o Perfil', () => {
+  it('no mobile, as telas sem aba não mostram a barra', () => {
     render(
       <LazyMotion features={domMax} strict>
         <Barra rota="mentor" />
       </LazyMotion>,
     )
-    const abas = screen.getByRole('navigation', { name: 'Abas' })
-    expect(within(abas).getByRole('link', { name: 'Perfil' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('navigation', { name: 'Abas' })).not.toBeInTheDocument()
   })
   it('o menu da conta leva ao perfil e fecha com Esc', async () => {
     montar()

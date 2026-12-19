@@ -19,13 +19,21 @@ const lerMotivo = () => {
   return codigo === null ? null : (MOTIVOS.get(codigo) ?? MOTIVO_GENERICO)
 }
 
-export default function Entrar() {
-  const situacao = useSessao((s) => s.situacao)
-  const carregar = useSessao((s) => s.carregar)
+export const VANTAGENS = ['O robô envia por você', 'Currículo que passa no ATS', 'Entrevistas na agenda']
+
+/** Por que o Discord recusou a entrada, se recusou. Lê do endereço e o deixa limpo. */
+export function useMotivo() {
   const [motivo] = useState(lerMotivo)
   useEffect(() => {
     if (motivo) history.replaceState(null, '', location.pathname + location.hash)
   }, [motivo])
+  return motivo
+}
+
+export default function Entrar() {
+  const situacao = useSessao((s) => s.situacao)
+  const carregar = useSessao((s) => s.carregar)
+  const motivo = useMotivo()
 
   return (
     <main className="h-full overflow-y-auto bg-superficie-fundo px-6 py-10 sm:px-12 lg:px-24">
@@ -41,7 +49,7 @@ export default function Entrar() {
           </h1>
           <p className="mt-5 text-texto-apagado texto-corpo">O robô envia, você só aparece nas entrevistas.</p>
           <ul className="mt-10 grid gap-4">
-            {['O robô envia por você', 'Currículo que passa no ATS', 'Entrevistas na agenda'].map((item) => (
+            {VANTAGENS.map((item) => (
               <li key={item} className="flex items-center gap-3 text-texto-principal texto-corpo">
                 <span aria-hidden className="grid size-7 place-items-center rounded-full bg-marca-ciano-chip text-[12px] text-marca-ciano-claro">
                   ✓
