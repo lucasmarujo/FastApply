@@ -64,7 +64,7 @@ Modelos em `bloqueadas.exemplo.json`, `cargos.exemplo.json` e `cidades.exemplo.j
 6. **Candidatar.** Para cada vaga de `vagas.mjs fila`, até o teto do `vagas.mjs placar`:
    1. `camaleao.mjs pdf <id>`; sem PDF, `camaleao.mjs gerar <id>`. Se falhar duas vezes, a vaga fica na fila.
    2. `candidatar.mjs rascunho <id> > /tmp/cand/<id>.json` traz os campos com as respostas padrão sugeridas (no LinkedIn e na Gupy, mande só as respostas que a vaga pede).
-   3. Complete as respostas e envie: `candidatar.mjs enviar <id> < /tmp/cand/<id>.json`. `--seco` preenche e para antes do clique final.
+   3. Complete as respostas e envie: `candidatar.mjs enviar <id> < /tmp/cand/<id>.json`. `--seco` preenche e para antes do clique final. Na Gupy, só abrir o formulário já deixa a vaga como iniciada em "Minhas candidaturas", mesmo com `--seco`.
    4. Trate o resultado (abaixo).
 7. **Pular** o que não serve: `vagas.mjs pular <id> "<motivo>"`.
 

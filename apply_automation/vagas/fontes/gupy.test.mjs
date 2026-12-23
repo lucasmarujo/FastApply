@@ -389,6 +389,22 @@ test('enviar --seco para antes do clique final e não registra nada', async () =
   assert.deepEqual(envios(), {})
 })
 
+const telaOpcionais = () => telaPerguntas({ botoes: [botao('Salvar e continuar'), botao('Enviar assim mesmo')] })
+
+test('enviar --seco para antes de "Enviar assim mesmo"', async () => {
+  const nav = navegadorFalso([telaPerguntas(), telaOpcionais(), telaConcluida])
+  const r = await gupy.enviar(VAGA, { respostas: { q1: '9000' }, perfil: {}, seco: true, bloqueadas: [], navegador: nav })
+  assert.equal(r.resultado, 'seco')
+  assert.deepEqual(nav.log.cliques, ['[b="Salvar e continuar"]'])
+})
+
+test('enviar registra a enviada quando "Enviar assim mesmo" conclui a candidatura', async () => {
+  const nav = navegadorFalso([telaPerguntas(), telaOpcionais(), telaConcluida])
+  const r = await gupy.enviar(VAGA, { respostas: { q1: '9000' }, perfil: {}, bloqueadas: [], navegador: nav })
+  assert.equal(r.resultado, 'enviada')
+  assert.equal(envios()['gupy:acme:9001'].estado, 'enviada')
+})
+
 test('enviar respeita o teto diário e não repete vaga já enviada', async () => {
   const hoje = new Date().toISOString()
   writeFileSync(
@@ -456,6 +472,7 @@ test('classificarTela: diálogo de opcionais não respondidas confirma com "Envi
   })
   assert.equal(t.tela, 'avancar')
   assert.equal(t.botao.seletor, 'e')
+  assert.equal(t.irreversivel, true)
 })
 
 test('cidades.json: sem cidades o filtro é o de hoje; presencial e híbrida só passam na cidade da pessoa', () => {

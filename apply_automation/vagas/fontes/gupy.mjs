@@ -378,9 +378,9 @@ export function classificarTela(estado, { clicouFinal = false } = {}) {
   if (CONCLUIDA.test(texto)) return { tela: clicouFinal ? 'concluida' : 'ja-candidatado' }
   if (JA_CANDIDATO.test(texto)) return { tela: 'ja-candidatado' }
   if (ENCERRADA.test(texto)) return { tela: 'encerrada' }
-  // Diálogo "Perguntas opcionais não respondidas": confirma o envio sem as opcionais.
+  // Diálogo "Perguntas opcionais não respondidas": confirma o envio sem as opcionais, e isso não tem volta.
   const semOpcionais = botoes.find((b) => /^enviar assim mesmo$/i.test(b.texto))
-  if (semOpcionais) return { tela: 'avancar', botao: semOpcionais }
+  if (semOpcionais) return { tela: 'avancar', botao: semOpcionais, irreversivel: true }
   const final = botoes.find((b) => BOTAO_FINAL.test(b.texto))
   const avancar = botoes.find((b) => BOTAO_AVANCAR.test(b.texto))
   if (TESTE.test(`${estado?.h1 ?? ''} ${botoes.map((b) => b.texto).join(' ')}`) && !(estado?.campos ?? []).length)
