@@ -79,9 +79,11 @@ describe('cliente da API', () => {
   it('lê erro RFC 9457 e chama o tratamento de 401', async () => {
     const tratar = vi.fn()
     setUnauthorizedHandler(tratar)
-    const buscar = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      new Response(JSON.stringify({ codigo: 'sessao_invalida', detail: 'Entre de novo', campos: [{ campo: 'x', mensagem: 'ruim' }] }), { status: 401 }),
-    )
+    const buscar = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ codigo: 'sessao_invalida', detail: 'Entre de novo', campos: [{ campo: 'x', mensagem: 'ruim' }] }), { status: 401 }),
+      )
     vi.stubGlobal('fetch', buscar)
     await expect(request('/v1/account')).rejects.toMatchObject({ status: 401, codigo: 'sessao_invalida', campos: [{ campo: 'x', mensagem: 'ruim' }] })
     expect(tratar).toHaveBeenCalledOnce()
