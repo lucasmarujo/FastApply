@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { type ApplicationFilters, changeApplicationStage, createApplication, listApplications, undoApplicationStage } from '@/api/applications'
+import { ApiError } from '@/api/cliente'
 import { TEXTO_INDISPONIVEL } from '@/config'
 import { type Candidatura, type Entrevista, type Etapa, NOME_ETAPA, type Pendencia, type Perfil, type Plataforma, type Vaga } from '@/dominio/tipos'
 
@@ -78,6 +80,7 @@ function novaCandidatura(dados: NovaCandidatura & Partial<Candidatura>): Candida
 
 type Loja = {
   candidaturas: Candidatura[]
+  listaCandidaturas: { estado: 'inicial' | 'carregando' | 'erro' | 'pronta'; total: number; totalPaginas: number }
   entrevistas: Entrevista[]
   fila: Vaga[]
   pendencias: Pendencia[]
@@ -91,9 +94,10 @@ type Loja = {
   definirConta(contaId: string | null): void
   limpar(): void
   importarPerfilLegado(): Perfil | null
-  mover(id: string, etapa: Etapa): void
+  listarCandidaturas(filtros: ApplicationFilters): Promise<void>
+  mover(id: string, etapa: Etapa): Promise<boolean>
   anotar(id: string, notas: string): void
-  adicionar(nova: NovaCandidatura): void
+  adicionar(nova: NovaCandidatura, chave?: string): Promise<boolean>
   arquivar(ids: string[]): void
   enviarVaga(id: string, peloRobo?: boolean): void
   pularVaga(id: string): void
@@ -104,12 +108,27 @@ type Loja = {
   avisar(aviso: Aviso | null): void
 }
 
+const LISTA_INICIAL = { estado: 'inicial', total: 0, totalPaginas: 0 } as const
 const SEM_DADOS = {
   candidaturas: [] as Candidatura[],
+  listaCandidaturas: LISTA_INICIAL,
   entrevistas: [] as Entrevista[],
   fila: [] as Vaga[],
   pendencias: [] as Pendencia[],
   recados: [] as Recado[],
+}
+
+let escopoConta = new AbortController()
+let consulta: AbortController | undefined
+let filtrosAtuais: ApplicationFilters | undefined
+const movimentando = new Set<string>()
+
+function reiniciarCandidaturas() {
+  escopoConta.abort()
+  escopoConta = new AbortController()
+  consulta?.abort()
+  filtrosAtuais = undefined
+  movimentando.clear()
 }
 
 export const useLoja = create<Loja>((set, get) => ({
@@ -121,17 +140,22 @@ export const useLoja = create<Loja>((set, get) => ({
   contaId: null,
 
   iniciarDemonstracao(dados, perfilExemplo) {
+    reiniciarCandidaturas()
     const perfil = lerPerfilSalvo(null, true) ?? perfilExemplo ?? PERFIL_VAZIO
-    set({ ...dados, perfil, recados: [], roboLigado: true, aviso: null, demonstracao: true, contaId: null })
+    set({ ...dados, listaCandidaturas: LISTA_INICIAL, perfil, recados: [], roboLigado: true, aviso: null, demonstracao: true, contaId: null })
   },
 
   definirConta(contaId) {
-    if (get().contaId !== contaId) set({ ...SEM_DADOS, aviso: null })
+    if (get().contaId !== contaId || get().demonstracao) {
+      reiniciarCandidaturas()
+      set({ ...SEM_DADOS, aviso: null })
+    }
     const perfil = lerPerfilSalvo(contaId, false) ?? PERFIL_VAZIO
     set({ perfil, contaId, demonstracao: false, roboLigado: false })
   },
 
   limpar() {
+    reiniciarCandidaturas()
     set({ ...SEM_DADOS, perfil: PERFIL_VAZIO, roboLigado: false, aviso: null, demonstracao: false, contaId: null })
   },
 
@@ -154,14 +178,71 @@ export const useLoja = create<Loja>((set, get) => ({
     return null
   },
 
-  mover(id, etapa) {
-    if (!get().demonstracao) return set({ aviso: { texto: TEXTO_INDISPONIVEL } })
+  async listarCandidaturas(filtros) {
+    if (!get().contaId || get().demonstracao) return
+    filtrosAtuais = filtros
+    consulta?.abort()
+    const pedido = new AbortController()
+    consulta = pedido
+    set({ listaCandidaturas: { ...get().listaCandidaturas, estado: 'carregando' } })
+    try {
+      const { dados, total, totalPaginas } = await listApplications(filtros, { signal: pedido.signal })
+      if (!pedido.signal.aborted) set({ candidaturas: dados, listaCandidaturas: { estado: 'pronta', total, totalPaginas } })
+    } catch {
+      if (!pedido.signal.aborted) set({ candidaturas: [], listaCandidaturas: { estado: 'erro', total: 0, totalPaginas: 0 } })
+    }
+  },
+
+  async mover(id, etapa) {
     const antes = get().candidaturas.find((c) => c.id === id)
-    if (!antes || antes.etapa === etapa) return
-    const agora = Date.now()
+    if (!antes || antes.etapa === etapa) return false
     const trocar = (nova: Candidatura) => set(({ candidaturas }) => ({ candidaturas: candidaturas.map((c) => (c.id === id ? nova : c)) }))
+    if (!get().demonstracao) {
+      if (!get().contaId || movimentando.has(id)) return false
+      const { signal } = escopoConta
+      const atualizar = () => {
+        if (!signal.aborted && filtrosAtuais) void get().listarCandidaturas(filtrosAtuais)
+      }
+      movimentando.add(id)
+      try {
+        const nova = await changeApplicationStage(id, etapa, antes.atualizadaEm, { signal })
+        if (signal.aborted) return false
+        trocar(nova)
+        const ultima = nova.historico.at(-1)
+        const desfazer =
+          ultima && nova.historico.length > antes.historico.length
+            ? async () => {
+                if (signal.aborted || movimentando.has(id)) return
+                movimentando.add(id)
+                try {
+                  const restaurada = await undoApplicationStage(id, ultima.em, { signal })
+                  if (!signal.aborted) trocar(restaurada)
+                } catch {
+                  if (!signal.aborted) set({ aviso: { texto: 'Não foi possível desfazer a mudança de etapa.' } })
+                } finally {
+                  if (!signal.aborted) movimentando.delete(id)
+                  atualizar()
+                }
+              }
+            : undefined
+        set({ aviso: { texto: `${antes.empresa}: ${NOME_ETAPA[etapa]}`, desfazer } })
+        atualizar()
+        return true
+      } catch (erro) {
+        if (!signal.aborted) {
+          const mudou = erro instanceof ApiError && erro.status === 409
+          set({ aviso: { texto: mudou ? 'A candidatura mudou. Confira a etapa atualizada.' : 'Não foi possível mudar a etapa. Tente de novo.' } })
+          atualizar()
+        }
+        return false
+      } finally {
+        if (!signal.aborted) movimentando.delete(id)
+      }
+    }
+    const agora = Date.now()
     trocar({ ...antes, etapa, atualizadaEm: agora, historico: [...antes.historico, { etapa, em: agora }] })
     set({ aviso: { texto: `${antes.empresa}: ${NOME_ETAPA[etapa]}`, desfazer: () => trocar(antes) } })
+    return true
   },
 
   anotar(id, notas) {
@@ -169,9 +250,18 @@ export const useLoja = create<Loja>((set, get) => ({
     set(({ candidaturas }) => ({ candidaturas: candidaturas.map((c) => (c.id === id ? { ...c, notas } : c)) }))
   },
 
-  adicionar(nova) {
-    if (!get().demonstracao) return set({ aviso: { texto: TEXTO_INDISPONIVEL } })
+  async adicionar(nova, chave) {
+    if (!get().demonstracao) {
+      if (!get().contaId || !chave) return false
+      const { signal } = escopoConta
+      const salva = await createApplication(nova, { idempotencyKey: chave, signal })
+      if (signal.aborted) return false
+      set({ aviso: { texto: `${salva.empresa} adicionada` } })
+      if (filtrosAtuais) void get().listarCandidaturas(filtrosAtuais)
+      return true
+    }
     set(({ candidaturas }) => ({ candidaturas: [novaCandidatura(nova), ...candidaturas], aviso: { texto: `${nova.empresa} adicionada` } }))
+    return true
   },
 
   arquivar(ids) {

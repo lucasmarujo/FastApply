@@ -1,22 +1,7 @@
-import type { Etapa, Plataforma } from '@/dominio/tipos'
+import type { Candidatura, Etapa, Plataforma } from '@/dominio/tipos'
 import { request } from './cliente'
 
-export type Application = {
-  id: string
-  empresa: string
-  cargo: string
-  plataforma: Plataforma
-  etapa: Etapa
-  aderencia: number | null
-  salario: string | null
-  palavras: string[]
-  historico: { etapa: Etapa; em: number }[]
-  enviadaEm: number
-  atualizadaEm: number
-  peloRobo: boolean
-  arquivada: boolean
-  notas: string
-}
+export type Application = Candidatura
 
 export type NewApplication = {
   empresa: string
@@ -70,7 +55,7 @@ export function getApplication(applicationId: string, options: RequestOptions = 
   return request<Application>(`/v1/applications/${id(applicationId)}`, { method: 'GET', signal: options.signal })
 }
 
-function newIdempotencyKey(): string {
+export function newIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   return `application-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }

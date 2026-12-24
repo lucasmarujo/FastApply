@@ -62,10 +62,10 @@ export function useCabecalho(rota: Rota): { titulo: string; resumo: string[]; co
     switch (rota) {
       case 'hoje': {
         const primeiro = pessoa.nome.trim().split(/\s+/)[0] || 'você'
-        return { titulo: `Olá, ${primeiro}`, resumo: [TEXTO_INDISPONIVEL] }
+        return { titulo: `Olá, ${primeiro}`, resumo: ['Suas candidaturas recentes'] }
       }
       case 'candidaturas':
-        return { titulo: 'Candidaturas', resumo: [TEXTO_INDISPONIVEL] }
+        return { titulo: 'Candidaturas', resumo: ['Acompanhe o andamento das suas vagas'] }
       case 'fila':
         return { titulo: 'Fila do robô', resumo: [TEXTO_INDISPONIVEL] }
       case 'agenda':

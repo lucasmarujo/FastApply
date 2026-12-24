@@ -178,7 +178,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     const rateLimitRemaining = readIntegerHeader(response, 'RateLimit-Remaining')
     lastRateLimitRemaining = rateLimitRemaining
 
-    if (response.status === 401) {
+    if (response.status === 401 && !controller.signal.aborted) {
       try {
         unauthorizedHandler?.()
       } catch {

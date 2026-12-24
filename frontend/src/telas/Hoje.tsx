@@ -1,7 +1,6 @@
 import * as m from 'motion/react-m'
 import { useMemo } from 'react'
 import { OndeEstao, Ritmo } from '@/componentes/Graficos'
-import { Indisponivel } from '@/componentes/Indisponivel'
 import { plural, type Tarefa, useTarefas } from '@/componentes/resumo'
 import { Botao } from '@/componentes/ui/Botao'
 import { CartaoNumero, Painel } from '@/componentes/ui/Bloco'
@@ -13,13 +12,14 @@ import { irPara } from '@/estado/rota'
 import { useTela } from '@/estado/tela'
 import { DIA } from '@/lib/datas'
 import { duracao, quando } from '@/lib/formato'
+import { CandidaturasReais } from './Candidaturas'
 
 const CONVERSAS = 4
 const porcento = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 })
 
 export default function Hoje() {
   const demonstracao = useLoja((s) => s.demonstracao)
-  return demonstracao ? <HojeDemo /> : <Indisponivel />
+  return demonstracao ? <HojeDemo /> : <CandidaturasReais recentes />
 }
 
 function HojeDemo() {

@@ -4,7 +4,6 @@ import { SearchIcon } from '@/componentes/icones/search'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { TEXTO_INDISPONIVEL } from '@/config'
 import { filtrar, normalizar } from '@/dominio/funil'
 import { useLoja } from '@/estado/loja'
 import { irPara, type Rota } from '@/estado/rota'
@@ -111,7 +110,7 @@ function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; 
   const vazio = busca.trim() === ''
 
   const empresas = achadas.length > 0 && (
-    <Command.Group heading={vazio ? 'Últimas candidaturas' : 'Candidaturas'}>
+    <Command.Group heading={demonstracao ? (vazio ? 'Últimas candidaturas' : 'Candidaturas') : 'Candidaturas da página atual'}>
       {achadas.map((c) => (
         <Command.Item
           key={c.id}
@@ -133,7 +132,9 @@ function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; 
 
   return (
     <Command.List className="max-h-[min(460px,65dvh)] overflow-y-auto">
-      <Command.Empty className="py-10 text-center text-apagado">{demonstracao ? 'Nada com esse nome.' : TEXTO_INDISPONIVEL}</Command.Empty>
+      <Command.Empty className="py-10 text-center text-apagado">
+        {demonstracao ? 'Nada com esse nome.' : 'Sem resultados nesta página. Para buscar em todas, use o filtro em Candidaturas.'}
+      </Command.Empty>
       {telas.length > 0 && !vazio && (
         <Command.Group heading="Telas">
           {telas.map(([rota, nome]) => (

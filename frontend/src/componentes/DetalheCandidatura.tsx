@@ -23,7 +23,17 @@ export function DetalheCandidatura({ id }: { id: string }) {
   const { mover, anotar, arquivar } = useLoja.getState()
   const fechar = useTela((s) => s.fechar)
   const curriculo = useMemo(() => normalizar(texParaTexto(tex)), [tex])
-  if (!candidatura) return null
+  if (!candidatura)
+    return (
+      <section className="grid gap-3 p-6">
+        <h2 id="titulo-modal" className="text-texto-principal titulo-card">
+          Candidatura fora desta página
+        </h2>
+        <Botao tipo="fantasma" onClick={fechar}>
+          Fechar
+        </Botao>
+      </section>
+    )
   const { empresa, cargo, plataforma, etapa, aderencia, salario, palavras, historico, peloRobo, notas } = candidatura
 
   return (
@@ -44,7 +54,7 @@ export function DetalheCandidatura({ id }: { id: string }) {
 
       {!demonstracao && (
         <p role="note" className="rounded-bloco bg-superficie-elevada p-3 text-texto-principal texto-legenda">
-          {TEXTO_INDISPONIVEL}
+          Notas e arquivamento: {TEXTO_INDISPONIVEL.toLowerCase()}.
         </p>
       )}
 
@@ -61,7 +71,6 @@ export function DetalheCandidatura({ id }: { id: string }) {
               type="button"
               role="radio"
               aria-checked={ativa}
-              disabled={!demonstracao}
               onClick={() => mover(id, opcao)}
               className={cn(
                 'relative h-9 rounded-full px-4 whitespace-nowrap transition-colors texto-botao',
@@ -81,7 +90,7 @@ export function DetalheCandidatura({ id }: { id: string }) {
             {[
               ['Plataforma', plataforma],
               ['Salário', salario ?? 'Não informado'],
-              ['Combina com você', `${aderencia} de 10`],
+              ['Combina com você', aderencia === null ? 'Sem avaliação' : `${aderencia} de 10`],
               ['Quem enviou', peloRobo ? 'Robô' : 'Você'],
             ].map(([nome, valor]) => (
               <div key={nome}>

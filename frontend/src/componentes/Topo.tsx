@@ -1,6 +1,5 @@
 import { Animado } from '@/componentes/icones/Animado'
 import { PlusIcon } from '@/componentes/icones/plus'
-import { TEXTO_INDISPONIVEL } from '@/config'
 import { useLoja } from '@/estado/loja'
 import type { Rota } from '@/estado/rota'
 import { useTela } from '@/estado/tela'
@@ -27,6 +26,7 @@ const NOME: Record<Rota, string> = {
 export function Topo({ rota = 'hoje' }: { rota?: Rota }) {
   const abrir = useTela((s) => s.abrir)
   const demonstracao = useLoja((s) => s.demonstracao)
+  const contaId = useLoja((s) => s.contaId)
   const pessoa = usePessoa()
   const { titulo, resumo, cor } = useCabecalho(rota)
   return (
@@ -69,8 +69,7 @@ export function Topo({ rota = 'hoje' }: { rota?: Rota }) {
       <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2.5 lg:ml-0 lg:flex-none lg:pt-2">
         <Busca />
         <Botao
-          disabled={!demonstracao}
-          title={demonstracao ? undefined : TEXTO_INDISPONIVEL}
+          disabled={!demonstracao && !contaId}
           onClick={(e) => abrir({ tipo: 'nova' }, e.currentTarget)}
           aria-label="Nova candidatura"
           className="max-lg:w-11 max-lg:px-0"
