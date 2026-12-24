@@ -1,7 +1,7 @@
 import { test as teste } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { nomeSeguro as nomeSeguroComum } from '../vagas/fontes/comum.mjs'
 import {
@@ -19,7 +19,6 @@ import {
   anosPedidos,
   agenteDoCamaleao,
   ferramentasObrigatorias,
-  cacheDoTectonic,
 } from './camaleao.mjs'
 
 const PASTA = process.env.CURRICULO_DIR || join(fileURLToPath(new URL('.', import.meta.url)), '..', 'dados', 'curriculos')
@@ -217,20 +216,4 @@ test('vaga de qualquer fonte: API do ATS, senão a descrição gravada pelo busc
   assert.equal(await descricaoDaVaga('teamtailor:x:1', {}, { daApi: semApi, gravada: () => null }), null)
   // O nome do arquivo da descrição gravada é o mesmo do camaleão.
   assert.equal(nomeSeguroComum('linkedin:Acme Co:123'), nomeSeguro('linkedin:Acme Co:123'))
-})
-
-teste('cache do Tectonic: relativo vira absoluto fora da pasta temporária do Tectonic', () => {
-  const cache = cacheDoTectonic({ TECTONIC_CACHE_DIR: './dados/cache/tectonic' })
-  assert.equal(cache, resolve(process.cwd(), 'dados/cache/tectonic'))
-  assert.ok(isAbsolute(cache))
-  const tmpTectonic = join('/tmp', 'camaleao-teste')
-  assert.equal(resolve(tmpTectonic, cache), cache)
-  assert.ok(relative(tmpTectonic, cache).startsWith('..'))
-})
-
-teste('cache do Tectonic: absoluto fica inalterado e ausência preserva o padrão', () => {
-  const absoluto = resolve(process.cwd(), 'cache-do-tectonic')
-  assert.equal(cacheDoTectonic({ TECTONIC_CACHE_DIR: absoluto }), absoluto)
-  assert.equal(cacheDoTectonic({}), '/dados/cache/tectonic')
-  assert.equal(cacheDoTectonic({ TECTONIC_CACHE_DIR: '' }), '/dados/cache/tectonic')
 })

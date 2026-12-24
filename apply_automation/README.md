@@ -24,7 +24,7 @@ Requisitos: Node 22.9+, [agent-browser](https://github.com/vercel-labs/agent-bro
 ```sh
 npm install             # ferramentas de desenvolvimento
 cp .env.example .env    # ajuste os caminhos
-npm test                # roda os testes; os do camaleão só rodam com dados/curriculos
+npm test                # 121 testes; os 14 do camaleão só rodam quando houver dados/curriculos
 node --env-file-if-exists=.env vagas/vagas.mjs buscar --dias 3 --limite 20
 node --env-file-if-exists=.env vagas/candidatar.mjs envios
 ```
