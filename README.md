@@ -8,7 +8,7 @@
 <img src="https://img.shields.io/badge/React%2019-111111?style=flat-square&logo=react&logoColor=00A9D5" alt="React 19" />
 <img src="https://img.shields.io/badge/TypeScript-111111?style=flat-square&logo=typescript&logoColor=00A9D5" alt="TypeScript" />
 <img src="https://img.shields.io/badge/Go-111111?style=flat-square&logo=go&logoColor=00A9D5" alt="Go" />
-<img src="https://img.shields.io/badge/Node.js%2022%2B-111111?style=flat-square&logo=nodedotjs&logoColor=00A9D5" alt="Node.js 22 ou mais novo" />
+<img src="https://img.shields.io/badge/Node.js%2022.9%2B-111111?style=flat-square&logo=nodedotjs&logoColor=00A9D5" alt="Node.js 22.9 ou mais novo" />
 <img src="https://img.shields.io/badge/LaTeX-111111?style=flat-square&logo=latex&logoColor=00A9D5" alt="LaTeX" />
 <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-FFCE00?style=flat-square&labelColor=111111" alt="Licença MIT" /></a>
 

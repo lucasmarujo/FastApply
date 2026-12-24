@@ -22,7 +22,7 @@
 // Com CAMALEAO_FERRAMENTAS, a tabela de skills sempre traz essas ferramentas em negrito (FERRAMENTAS_AGENTICAS).
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lerDescricao } from '../vagas/fontes/comum.mjs'
 
@@ -31,7 +31,8 @@ export const PASTA = process.env.CURRICULO_DIR || join(AQUI, '..', 'dados', 'cur
 export const SAIDA = process.env.CURRICULO_PDF_DIR || '/dados/curriculo/pdf'
 const VAGAS_DIR = process.env.VAGAS_DIR || '/dados/vagas'
 const TECTONIC = process.env.TECTONIC_BIN || '/dados/bin/tectonic'
-const CACHE_TEX = process.env.TECTONIC_CACHE_DIR || '/dados/cache/tectonic'
+// Absoluto: o Tectonic roda em outra pasta, e o caminho do .env é relativo a esta.
+const CACHE_TEX = resolve(process.env.TECTONIC_CACHE_DIR || '/dados/cache/tectonic')
 const REPO = process.env.CURRICULO_REPO || ''
 export const NOME_PDF = process.env.CURRICULO_PDF_NOME || 'Resume.pdf'
 const TENTATIVAS = 2
