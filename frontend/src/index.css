@@ -29,6 +29,8 @@
   --color-marca-ciano: var(--marca-ciano);
   --color-marca-ciano-claro: var(--marca-ciano-claro);
   --color-marca-ciano-medio: var(--marca-ciano-medio);
+  --color-barra-ciano-hover: var(--barra-ciano-hover);
+  --color-progresso-ciano: var(--progresso-ciano);
   --color-marca-ciano-escuro: var(--marca-ciano-escuro);
   --color-marca-ciano-profundo: var(--marca-ciano-profundo);
   --color-marca-ciano-chip: var(--marca-ciano-chip);
@@ -99,6 +101,8 @@
   --marca-ciano: #00a9d5;
   --marca-ciano-claro: #35c3e8;
   --marca-ciano-medio: light-dark(#418da3, #2a7088); /* barras dos gráficos: 3:1 sobre o cartão claro */
+  --barra-ciano-hover: light-dark(#418da3, #358caa);
+  --progresso-ciano: light-dark(var(--tom-ciano), var(--marca-ciano));
   --marca-ciano-escuro: #0a8aaf;
   --marca-ciano-profundo: light-dark(#d4eef6, #11353f);
   --marca-ciano-chip: light-dark(#d9f1f8, #0d3440);

@@ -10,7 +10,11 @@ const variavel = (nome: string) => {
   return valor
 }
 /** O lado claro de light-dark(claro, escuro), ou o valor puro. */
-const claro = (nome: string) => variavel(nome).match(/^light-dark\((#[0-9a-f]{6})/i)?.[1] ?? variavel(nome)
+const claro = (nome: string): string => {
+  const valor = variavel(nome)
+  const referencia = valor.match(/^light-dark\(var\(--([\w-]+)\)/)?.[1]
+  return referencia ? claro(referencia) : (valor.match(/^light-dark\((#[0-9a-f]{6})/i)?.[1] ?? valor)
+}
 
 const luminancia = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -40,7 +44,7 @@ describe('contraste do tema claro', () => {
     for (const fundo of fundos) expect(contraste(variavel(tom), fundo)).toBeGreaterThanOrEqual(4.5)
   })
 
-  test.each(['etapa-recusada', 'marca-ciano-medio'])('%s (ponto e barra) tem 3:1 sobre os fundos claros', (cor) => {
+  test.each(['etapa-recusada', 'marca-ciano-medio', 'barra-ciano-hover', 'progresso-ciano'])('%s (ponto e barra) tem 3:1 sobre os fundos claros', (cor) => {
     for (const fundo of FUNDOS_CLAROS) expect(contraste(claro(cor), fundo)).toBeGreaterThanOrEqual(3)
   })
 

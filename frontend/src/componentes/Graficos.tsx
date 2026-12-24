@@ -80,7 +80,7 @@ export function Ritmo({ candidaturas, titulo, texto, total = false }: { candidat
               </span>
               <m.span
                 aria-hidden
-                className={cn('block w-full origin-bottom rounded-[10px]', ultima ? 'bg-texto-ciano' : 'bg-marca-ciano-medio group-hover:brightness-125')}
+                className={cn('block w-full origin-bottom rounded-[10px]', ultima ? 'bg-texto-ciano' : 'bg-marca-ciano-medio group-hover:bg-barra-ciano-hover')}
                 style={{ height: `${Math.max(3, (barra.valor / maior) * 100)}%` }}
                 initial={{ scaleY: 0 }}
                 animate={{ scaleY: 1 }}

@@ -94,7 +94,7 @@ function LinhaConta({ conta, dados: { logada, teto }, enviadas }: { conta: Conta
         {logada ? (
           <>
             <span aria-hidden className="hidden h-1.5 w-40 overflow-hidden rounded-full bg-superficie-elevada sm:block">
-              <span className="block h-full rounded-full bg-marca-ciano" style={{ width: `${teto === 0 ? 0 : Math.min(100, (enviadas / teto) * 100)}%` }} />
+              <span className="block h-full rounded-full bg-progresso-ciano" style={{ width: `${teto === 0 ? 0 : Math.min(100, (enviadas / teto) * 100)}%` }} />
             </span>
             <div role="group" aria-label={`Limite por dia: ${conta}`} className="flex items-center gap-1">
               <button type="button" aria-label="Diminuir" disabled={teto === 0} onClick={() => mudarTeto(conta, teto - 1)} className={BOTAO_TETO}>
