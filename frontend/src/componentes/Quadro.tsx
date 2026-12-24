@@ -207,7 +207,7 @@ export default function Quadro({ candidaturas, filtro = '' }: { candidaturas: Ca
       <div
         ref={quadro}
         className={cn(
-          '-mx-4 flex min-h-0 flex-1 scroll-px-4 gap-2 overflow-x-auto px-4 pb-4 lg:-mx-8 lg:px-8',
+          '-mx-4 flex min-h-0 flex-1 scroll-px-4 gap-2 overflow-x-auto px-4 pb-4 max-sm:gap-8 lg:-mx-8 lg:px-8',
           // No celular, uma coluna por vez. Durante o arraste o encaixe sai, senão ele briga com a rolagem automática.
           !arrastada && 'max-sm:snap-x max-sm:snap-mandatory',
         )}
