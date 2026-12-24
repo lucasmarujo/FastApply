@@ -1,5 +1,5 @@
 import * as m from 'motion/react-m'
-import { type DragEvent, useDeferredValue, useRef, useState } from 'react'
+import { type DragEvent, useDeferredValue, useEffect, useRef, useState } from 'react'
 import { usePessoa } from '@/componentes/MenuConta'
 import { Avatar } from '@/componentes/ui/Avatar'
 import { Painel } from '@/componentes/ui/Bloco'
@@ -8,15 +8,16 @@ import { Campo } from '@/componentes/ui/Campo'
 import { Icone, type NomeIcone } from '@/componentes/ui/Icone'
 import { faixaDaNota } from '@/dominio/ats'
 import { useAts } from '@/estado/ats'
-import { useLoja } from '@/estado/loja'
+import { lerPerfilLegado, useLoja } from '@/estado/loja'
 import { irPara, type Rota } from '@/estado/rota'
 
 const TAMANHO_MAXIMO = 300_000
 
 export default function Perfil() {
   const perfil = useLoja((s) => s.perfil)
+  const demonstracao = useLoja((s) => s.demonstracao)
   const pessoa = usePessoa()
-  const { salvarPerfil, avisar } = useLoja.getState()
+  const { salvarPerfil, importarPerfilLegado, avisar } = useLoja.getState()
   const [nome, setNome] = useState(perfil.nome)
   const [cargo, setCargo] = useState(perfil.cargo)
   const [tex, setTex] = useState(perfil.tex)
@@ -25,6 +26,27 @@ export default function Perfil() {
   const numeros = useRef<HTMLPreElement>(null)
   const ats = useAts(useDeferredValue(tex))
   const mudou = nome !== perfil.nome || cargo !== perfil.cargo || tex !== perfil.tex
+
+  useEffect(() => {
+    setNome(perfil.nome)
+    setCargo(perfil.cargo)
+    setTex(perfil.tex)
+  }, [perfil])
+
+  const importarLegado = () => {
+    const legado = lerPerfilLegado()
+    if (!legado) {
+      avisar({ texto: 'Nenhum perfil salvo neste navegador' })
+      return
+    }
+    if (!window.confirm('O perfil salvo neste navegador pode pertencer a outra pessoa. Importar mesmo assim?')) return
+    const importado = importarPerfilLegado()
+    if (importado) {
+      setNome(importado.nome)
+      setCargo(importado.cargo)
+      setTex(importado.tex)
+    }
+  }
 
   const ler = async (escolhido: File | undefined) => {
     if (!escolhido) return
@@ -87,7 +109,7 @@ export default function Perfil() {
               )
             })}
           </ul>
-          {!ats.vazio && (
+          {demonstracao && !ats.vazio && (
             <button
               type="button"
               onClick={salvarEMentor}
@@ -136,7 +158,9 @@ export default function Perfil() {
           <span className="min-w-0 flex-1">
             <b className="block text-texto-principal texto-rotulo">{ats.vazio ? 'Nenhum currículo ainda' : `${tex.split('\n').length} linhas de LaTeX`}</b>
             <span id="ajuda-tex" className="block text-texto-apagado texto-detalhe">
-              O robô usa este currículo como base para cada vaga. Cole o código ou solte o arquivo aqui.
+              {demonstracao
+                ? 'O robô usa este currículo como base para cada vaga. Cole o código ou solte o arquivo aqui.'
+                : 'Cole o código ou solte o arquivo aqui.'}
             </span>
           </span>
           <input
@@ -180,6 +204,11 @@ export default function Perfil() {
           <Botao disabled={!mudou} onClick={() => salvarPerfil({ nome, cargo, tex })}>
             {mudou ? 'Salvar' : 'Tudo salvo'}
           </Botao>
+          {!demonstracao && (
+            <Botao tipo="claro" onClick={importarLegado}>
+              Importar o perfil salvo neste navegador
+            </Botao>
+          )}
         </div>
       </Painel>
     </div>

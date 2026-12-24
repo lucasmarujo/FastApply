@@ -7,11 +7,13 @@ import { TETO_DO_DIA, useLoja } from './loja'
 const INTERVALO_DO_ROBO = 20_000
 
 export function useRobo() {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const conectado = useIntegracoes((s) => s.roboConectado)
   useEffect(() => {
-    if (!conectado) return
+    if (!demonstracao || !conectado) return
     const relogio = setInterval(() => {
       if (document.hidden) return
+      if (!useLoja.getState().demonstracao) return
       const { contas, receberSinal } = useIntegracoes.getState()
       receberSinal()
       const { fila, candidaturas, roboLigado, enviarVaga } = useLoja.getState()
@@ -20,5 +22,5 @@ export function useRobo() {
       if (vaga) enviarVaga(vaga.id, true)
     }, INTERVALO_DO_ROBO)
     return () => clearInterval(relogio)
-  }, [conectado])
+  }, [demonstracao, conectado])
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BarrasDeitadas, Colunas, OndeEstao, Ritmo } from '@/componentes/Graficos'
+import { Indisponivel } from '@/componentes/Indisponivel'
 import { CartaoNumero } from '@/componentes/ui/Bloco'
 import { OpcaoSegmentada } from '@/componentes/ui/OpcaoSegmentada'
 import { resumo, taxaPorAderencia, taxaPorPlataforma } from '@/dominio/funil'
@@ -15,6 +16,11 @@ type Periodo = (typeof PERIODOS)[number]['valor']
 const porcento = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 })
 
 export default function Analises() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <AnalisesDemo /> : <Indisponivel />
+}
+
+function AnalisesDemo() {
   const candidaturas = useLoja((s) => s.candidaturas)
   const [periodo, setPeriodo] = useState<Periodo>('tudo')
   const recorte = useMemo(

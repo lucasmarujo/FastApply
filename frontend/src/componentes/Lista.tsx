@@ -22,7 +22,9 @@ const Linha = memo(function Linha({ candidatura: c }: { candidatura: Candidatura
         <span className="block truncate text-texto-apagado texto-detalhe">{c.cargo}</span>
       </span>
       <span className="hidden w-24 text-texto-apagado texto-legenda md:block">{c.plataforma}</span>
-      <span className="hidden w-20 text-texto-principal tabular-nums texto-detalhe-forte md:block">Nota {c.aderencia}/10</span>
+      <span className="hidden w-20 text-texto-principal tabular-nums texto-detalhe-forte md:block">
+        {c.aderencia === null ? 'Sem avaliação' : `Nota ${c.aderencia}/10`}
+      </span>
       <span className="hidden w-24 text-texto-apagado texto-legenda sm:block">{haQuanto(c.enviadaEm)}</span>
       <span className="flex justify-end sm:w-24">
         <Etapa etapa={c.etapa} />
@@ -31,7 +33,22 @@ const Linha = memo(function Linha({ candidatura: c }: { candidatura: Candidatura
   )
 })
 
-export function Lista({ candidaturas }: { candidaturas: Candidatura[] }) {
+export function Lista({ candidaturas, paginaDaApi = false }: { candidaturas: Candidatura[]; paginaDaApi?: boolean }) {
+  if (paginaDaApi) {
+    return (
+      <ul className="grid min-h-0 content-start gap-1.5 overflow-y-auto">
+        {candidaturas.map((candidatura) => (
+          <li key={candidatura.id}>
+            <Linha candidatura={candidatura} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  return <ListaVirtual candidaturas={candidaturas} />
+}
+
+function ListaVirtual({ candidaturas }: { candidaturas: Candidatura[] }) {
   const rolagem = useRef<HTMLDivElement>(null)
   const virtual = useVirtualizer({
     count: candidaturas.length,

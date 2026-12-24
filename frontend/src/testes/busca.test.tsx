@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
 import { Busca } from '@/componentes/Busca'
+import { iniciarDemonstracao } from '@/dados/exemplo'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 
@@ -20,8 +21,11 @@ beforeAll(() => {
   }
   Element.prototype.scrollIntoView = () => {}
 })
+iniciarDemonstracao()
+const lojaInicial = useLoja.getState()
 beforeEach(() => {
   location.hash = ''
+  useLoja.setState(lojaInicial, true)
   useTela.setState({ modal: null, aberto: false })
 })
 

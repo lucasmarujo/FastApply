@@ -8,6 +8,7 @@ import { type Conta, useSessao } from '@/estado/sessao'
 
 const conta: Conta = { id: '1', usuario: 'ana', nome: 'Ana Teste', foto_url: null, criada_em: '2026-12-14T00:00:00Z' }
 const inicial = useSessao.getState()
+const lojaInicial = useLoja.getState()
 const buscar = vi.fn<typeof fetch>()
 const responder = (status: number, corpo?: unknown) => buscar.mockResolvedValueOnce(new Response(corpo ? JSON.stringify(corpo) : null, { status }))
 const montarTopo = () =>
@@ -28,6 +29,8 @@ beforeAll(() => {
 })
 beforeEach(() => {
   useSessao.setState(inicial, true)
+  useLoja.setState(lojaInicial, true)
+  localStorage.clear()
   buscar.mockReset()
   vi.stubGlobal('fetch', buscar)
   history.replaceState(null, '', '/')

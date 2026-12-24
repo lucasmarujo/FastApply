@@ -1,6 +1,7 @@
 import * as m from 'motion/react-m'
 import { useMemo, useState } from 'react'
 import { COR_GRAFICO } from '@/componentes/Graficos'
+import { Indisponivel } from '@/componentes/Indisponivel'
 import { Painel } from '@/componentes/ui/Bloco'
 import { Botao } from '@/componentes/ui/Botao'
 import { Etapa } from '@/componentes/ui/Etapa'
@@ -133,6 +134,11 @@ function Destaque({ entrevista: e, candidatura: c }: { entrevista: Entrevista; c
 }
 
 export default function Agenda() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <AgendaDemo /> : <Indisponivel />
+}
+
+function AgendaDemo() {
   const entrevistas = useLoja((s) => s.entrevistas)
   const candidaturas = useLoja((s) => s.candidaturas)
   const abrir = useTela((s) => s.abrir)

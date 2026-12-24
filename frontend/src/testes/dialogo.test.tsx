@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
 import { Avisos } from '@/componentes/Avisos'
 import { Modais } from '@/componentes/Modais'
+import { iniciarDemonstracao } from '@/dados/exemplo'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 
+iniciarDemonstracao()
 const loja = useLoja.getState()
 const tela = useTela.getState()
 
@@ -84,7 +86,9 @@ describe('aviso', () => {
     montar()
     const { id, etapa } = loja.candidaturas[0]
     act(() => useTela.getState().abrir({ tipo: 'candidatura', id }))
-    act(() => useLoja.getState().mover(id, etapa === 'oferta' ? 'final' : 'oferta'))
+    await act(async () => {
+      await useLoja.getState().mover(id, etapa === 'oferta' ? 'final' : 'oferta')
+    })
     const dialogo = screen.getByRole('dialog')
     expect(dialogo).toContainElement(screen.getByRole('status', { hidden: true }))
 
@@ -97,7 +101,9 @@ describe('aviso', () => {
     montar()
     const { id, etapa } = loja.candidaturas[0]
     const destino = etapa === 'oferta' ? 'final' : 'oferta'
-    act(() => useLoja.getState().mover(id, destino))
+    await act(async () => {
+      await useLoja.getState().mover(id, destino)
+    })
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent(loja.candidaturas[0].empresa)
 
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer', hidden: true }))

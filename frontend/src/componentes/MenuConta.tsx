@@ -24,6 +24,7 @@ export function MenuConta({ posicao, className, gatilho, rotulo }: Props) {
   const caixa = useRef<HTMLDivElement>(null)
   const menu = useId()
   const pessoa = usePessoa()
+  const demonstracao = useLoja((s) => s.demonstracao)
   const sair = useSessao((s) => s.sair)
   const escuro = useTema() === 'dark'
   const mudarTema = useAparencia((s) => s.mudarTema)
@@ -91,12 +92,16 @@ export function MenuConta({ posicao, className, gatilho, rotulo }: Props) {
             <ItemMenu role="menuitem" onClick={escolher(() => mudarTema(escuro ? 'light' : 'dark'))}>
               {escuro ? 'Usar tema claro' : 'Usar tema escuro'}
             </ItemMenu>
-            <div aria-hidden className="py-1.5">
-              <div className="h-px bg-superficie-divisor" />
-            </div>
-            <ItemMenu role="menuitem" onClick={escolher(() => void sair())}>
-              Sair
-            </ItemMenu>
+            {!demonstracao && (
+              <>
+                <div aria-hidden className="py-1.5">
+                  <div className="h-px bg-superficie-divisor" />
+                </div>
+                <ItemMenu role="menuitem" onClick={escolher(() => void sair())}>
+                  Sair
+                </ItemMenu>
+              </>
+            )}
           </m.div>
         )}
       </AnimatePresence>

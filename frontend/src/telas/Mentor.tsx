@@ -2,6 +2,7 @@ import { Animado } from '@/componentes/icones/Animado'
 import { ArrowUpIcon } from '@/componentes/icones/arrow-up'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Indisponivel } from '@/componentes/Indisponivel'
 import { Botao } from '@/componentes/ui/Botao'
 import { Icone } from '@/componentes/ui/Icone'
 import { taxaPorPlataforma } from '@/dominio/funil'
@@ -14,6 +15,11 @@ const TOP_GAPS = 6
 const TAMANHO_MAXIMO = 500
 
 export default function Mentor() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <MentorDemo /> : <Indisponivel />
+}
+
+function MentorDemo() {
   const { recados, adicionarRecado, candidaturas, perfil } = useLoja()
   const ats = useAts(perfil.tex)
   const { total } = useDemanda()

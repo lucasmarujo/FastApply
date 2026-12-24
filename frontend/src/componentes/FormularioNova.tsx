@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { newIdempotencyKey } from '@/api/applications'
+import { ApiError } from '@/api/cliente'
 import { PLATAFORMAS, type Plataforma } from '@/dominio/tipos'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
@@ -12,23 +14,41 @@ const OPCOES = PLATAFORMAS.map((valor) => ({ valor, nome: valor }))
 /** Nova candidatura (D01 e D02): para vagas enviadas por fora do robô. Entra no quadro como Enviada. */
 export function FormularioNova() {
   const adicionar = useLoja((s) => s.adicionar)
+  const demonstracao = useLoja((s) => s.demonstracao)
+  const contaId = useLoja((s) => s.contaId)
   const fechar = useTela((s) => s.fechar)
   const [empresa, setEmpresa] = useState('')
   const [cargo, setCargo] = useState('')
   const [plataforma, setPlataforma] = useState<Plataforma>('LinkedIn')
   const [tentou, setTentou] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const tentativa = useRef<{ corpo: string; chave: string } | null>(null)
+  const emCurso = useRef(false)
   const falta = { empresa: empresa.trim() === '', cargo: cargo.trim() === '' }
 
   return (
     <form
       noValidate
       className="grid gap-5 p-6 max-sm:pt-3 sm:p-8"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
         setTentou(true)
-        if (falta.empresa || falta.cargo) return
-        adicionar({ empresa: empresa.trim(), cargo: cargo.trim(), plataforma })
-        fechar()
+        if ((!demonstracao && !contaId) || falta.empresa || falta.cargo || emCurso.current) return
+        const dados = { empresa: empresa.trim(), cargo: cargo.trim(), plataforma }
+        const corpo = JSON.stringify(dados)
+        if (tentativa.current?.corpo !== corpo) tentativa.current = { corpo, chave: newIdempotencyKey() }
+        emCurso.current = true
+        setSalvando(true)
+        setErro(null)
+        try {
+          if (await adicionar(dados, tentativa.current.chave)) fechar()
+        } catch (e) {
+          setErro(e instanceof ApiError ? e.message : 'Não foi possível adicionar. Tente de novo.')
+        } finally {
+          emCurso.current = false
+          setSalvando(false)
+        }
       }}
     >
       <div className="flex items-start justify-between gap-4">
@@ -38,6 +58,11 @@ export function FormularioNova() {
         <BotaoRedondo acao="fechar" aria-label="Fechar" onClick={fechar} className="max-sm:hidden" />
       </div>
       <p className="-mt-2 text-texto-suave texto-legenda">Para vagas que você enviou por fora do robô. Ela entra no quadro como Enviada.</p>
+      {erro && (
+        <p role="alert" className="rounded-bloco bg-superficie-elevada p-3 text-texto-principal texto-legenda">
+          {erro}
+        </p>
+      )}
       <Campo
         id="nova-empresa"
         rotulo="Empresa"
@@ -55,7 +80,9 @@ export function FormularioNova() {
         <Botao tipo="fantasma" onClick={fechar}>
           Cancelar
         </Botao>
-        <Botao type="submit">Adicionar</Botao>
+        <Botao type="submit" disabled={salvando || (!demonstracao && !contaId)}>
+          {salvando ? 'Adicionando…' : 'Adicionar'}
+        </Botao>
       </div>
     </form>
   )

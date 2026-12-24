@@ -1,10 +1,11 @@
-import { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Lista } from '@/componentes/Lista'
+import { Botao } from '@/componentes/ui/Botao'
 import { Icone, type NomeIcone } from '@/componentes/ui/Icone'
 import { OpcaoSegmentada } from '@/componentes/ui/OpcaoSegmentada'
 import { Seletor } from '@/componentes/ui/Seletor'
 import { avancou, filtrar } from '@/dominio/funil'
-import { ETAPAS, type Etapa, NOME_ETAPA, PLATAFORMAS } from '@/dominio/tipos'
+import { ETAPAS, type Etapa, NOME_ETAPA, PLATAFORMAS, type Plataforma } from '@/dominio/tipos'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 
@@ -36,6 +37,161 @@ function Numero({ icone, tom, nome, valor }: { icone: NomeIcone; tom: keyof type
 }
 
 export default function Candidaturas() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <CandidaturasDemo /> : <CandidaturasReais />
+}
+
+export function CandidaturasReais({ recentes = false }: { recentes?: boolean }) {
+  const candidaturas = useLoja((s) => s.candidaturas)
+  const { estado, total, totalPaginas } = useLoja((s) => s.listaCandidaturas)
+  const listar = useLoja((s) => s.listarCandidaturas)
+  const abrir = useTela((s) => s.abrir)
+  const etapaInicial = useTela((s) => s.etapa)
+  const [visao, setVisao] = useState<Visao>(recentes || etapaInicial !== 'todas' ? 'lista' : 'quadro')
+  const [etapa, setEtapa] = useState<Etapa | 'todas'>(recentes ? 'todas' : etapaInicial)
+  const [plataforma, setPlataforma] = useState<Plataforma | 'todas'>('todas')
+  const [busca, setBusca] = useState('')
+  const termo = useDeferredValue(busca.trim())
+  const [pagina, setPagina] = useState(1)
+  const filtros = useMemo(
+    () => ({
+      busca: termo || undefined,
+      etapa: visao === 'lista' && etapa !== 'todas' ? etapa : undefined,
+      plataforma: plataforma !== 'todas' ? plataforma : undefined,
+      pagina,
+      limite: 20,
+    }),
+    [termo, etapa, plataforma, pagina, visao],
+  )
+
+  useEffect(() => {
+    void listar(filtros)
+  }, [listar, filtros])
+
+  useEffect(() => {
+    if (estado === 'pronta' && pagina > Math.max(1, totalPaginas)) setPagina(Math.max(1, totalPaginas))
+  }, [estado, pagina, totalPaginas])
+
+  const filtrando = Boolean(filtros.busca || filtros.etapa || filtros.plataforma)
+  const limpar = () => {
+    setBusca('')
+    setEtapa('todas')
+    setPlataforma('todas')
+    setPagina(1)
+  }
+
+  return (
+    <div className="flex h-full min-h-[420px] flex-col gap-3 px-4 pb-6 lg:px-8">
+      {recentes ? (
+        <h2 className="text-texto-principal titulo-card">Candidaturas recentes</h2>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <OpcaoSegmentada
+            rotulo="Visão"
+            opcoes={VISOES}
+            valor={visao}
+            aoMudar={(valor) => {
+              setVisao(valor)
+              setPagina(1)
+            }}
+            className="bg-superficie-cartao"
+          />
+          <label className="grid gap-1 text-texto-principal texto-detalhe">
+            Buscar empresa ou cargo
+            <input
+              className="rounded-full bg-superficie-cartao px-4 py-2"
+              type="search"
+              maxLength={200}
+              value={busca}
+              onChange={(e) => {
+                setBusca(e.target.value)
+                setPagina(1)
+              }}
+            />
+          </label>
+          {visao === 'lista' && (
+            <Seletor
+              id="filtro-etapa"
+              rotulo="Etapa"
+              valor={etapa}
+              aoMudar={(valor) => {
+                setEtapa(valor as Etapa | 'todas')
+                setPagina(1)
+              }}
+            >
+              <option value="todas">Toda etapa</option>
+              {ETAPAS.map((e) => (
+                <option key={e} value={e}>
+                  {NOME_ETAPA[e]}
+                </option>
+              ))}
+            </Seletor>
+          )}
+          <Seletor
+            id="filtro-plataforma"
+            rotulo="Plataforma"
+            valor={plataforma}
+            aoMudar={(valor) => {
+              setPlataforma(valor as Plataforma | 'todas')
+              setPagina(1)
+            }}
+          >
+            <option value="todas">Todo site</option>
+            {PLATAFORMAS.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </Seletor>
+        </div>
+      )}
+      {(estado === 'inicial' || estado === 'carregando') && <p role="status">Carregando candidaturas…</p>}
+      {estado === 'erro' && (
+        <div role="alert" className="flex items-center gap-3">
+          <p>Não foi possível carregar as candidaturas.</p>
+          <Botao onClick={() => void listar(filtros)}>Tentar de novo</Botao>
+        </div>
+      )}
+      {estado === 'pronta' && candidaturas.length === 0 && pagina <= Math.max(1, totalPaginas) && (
+        <div className="grid flex-1 place-content-center gap-3 rounded-cartao bg-superficie-cartao p-10 text-center">
+          <p>{filtrando ? 'Nenhuma candidatura corresponde aos filtros.' : 'Você ainda não tem candidaturas.'}</p>
+          {filtrando ? (
+            <Botao onClick={limpar}>Limpar filtros</Botao>
+          ) : (
+            <Botao onClick={(e) => abrir({ tipo: 'nova' }, e.currentTarget)}>Nova candidatura</Botao>
+          )}
+        </div>
+      )}
+      {estado === 'pronta' && candidaturas.length > 0 && (
+        <>
+          <p className="text-texto-apagado texto-detalhe">
+            {total} no resultado · {candidaturas.length} nesta página
+          </p>
+          <Suspense fallback={<p role="status">Carregando visualização…</p>}>
+            {visao === 'quadro' ? (
+              <Quadro filtro={`${termo}|${plataforma}|${pagina}`} candidaturas={candidaturas} />
+            ) : (
+              <Lista candidaturas={candidaturas} paginaDaApi />
+            )}
+          </Suspense>
+        </>
+      )}
+      {estado === 'pronta' && totalPaginas > 1 && (
+        <nav aria-label="Paginação das candidaturas" className="flex items-center justify-center gap-3">
+          <Botao tipo="fantasma" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+            Anterior
+          </Botao>
+          <span>
+            Página {pagina} de {totalPaginas}
+          </span>
+          <Botao tipo="fantasma" disabled={pagina >= totalPaginas} onClick={() => setPagina(pagina + 1)}>
+            Próxima
+          </Botao>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+function CandidaturasDemo() {
   const candidaturas = useLoja((s) => s.candidaturas)
   const entrevistas = useLoja((s) => s.entrevistas)
   const { etapa, filtrarEtapa } = useTela()

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { BotaoTema } from '@/componentes/BotaoTema'
 import { Marca } from '@/componentes/Marca'
 import { Botao, LinkBotao } from '@/componentes/ui/Botao'
-import { ENDERECO_DE_ENTRADA, useSessao } from '@/estado/sessao'
+import { enderecoDeEntrada, useSessao } from '@/estado/sessao'
 
 const MOTIVOS = new Map([
   ['pedido_invalido', 'O pedido de entrada venceu. Tente de novo.'],
@@ -78,7 +78,7 @@ export default function Entrar() {
                       {motivo}
                     </p>
                   )}
-                  <LinkBotao href={ENDERECO_DE_ENTRADA} tamanho="g" className="mt-6 w-full">
+                  <LinkBotao href={enderecoDeEntrada()} tamanho="g" className="mt-6 w-full">
                     Entrar com o Discord
                   </LinkBotao>
                 </>

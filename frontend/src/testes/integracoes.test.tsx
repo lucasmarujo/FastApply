@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { domMax, LazyMotion } from 'motion/react'
-import { criarExemplo } from '@/dados/exemplo'
+import { criarExemplo, iniciarDemonstracao } from '@/dados/exemplo'
 import { type Contas, gerarCodigo, proximaVaga, TETO_SEGURO, VALIDADE_DO_CODIGO } from '@/dominio/robo'
 import type { Candidatura, Plataforma, Vaga } from '@/dominio/tipos'
 import { useIntegracoes } from '@/estado/integracoes'
@@ -12,6 +12,7 @@ const exemplo = criarExemplo(AGORA)
 const vaga = (id: string, plataforma: Plataforma): Vaga => ({ ...exemplo.fila[0], id, plataforma })
 const enviada = (plataforma: Plataforma): Candidatura => ({ ...exemplo.candidaturas[0], plataforma, peloRobo: true, enviadaEm: AGORA })
 const contas = (teto: number): Contas => ({ LinkedIn: { logada: true, teto }, Gupy: { logada: false, teto: TETO_SEGURO } })
+iniciarDemonstracao()
 const lojaInicial = useLoja.getState()
 const inicial = useIntegracoes.getState()
 const montar = () =>
