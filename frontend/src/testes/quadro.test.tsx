@@ -133,7 +133,7 @@ describe('quadro', () => {
   })
 
   it('numa coluna rolada com centenas de cartões, a rolagem não pula', async () => {
-    const muitas = Array.from({ length: 300 }, (_, i) => cartao(`t${i}`, 'triagem'))
+    const muitas = Array.from({ length: 650 }, (_, i) => cartao(`t${i}`, 'triagem'))
     montar([cartao('a', 'enviada'), ...muitas])
     const rolagem = rolagemDa('triagem')
     rolagem.scrollTop = 1000
@@ -147,7 +147,7 @@ describe('quadro', () => {
 
     await soltarMouse(centroDa('triagem'))
     expect(etapaDe('a')).toBe('triagem')
-    expect(contagem('triagem')).toBe('301')
+    expect(contagem('triagem')).toBe('651')
     expect(rolagem.scrollTop).toBe(1000 + ALTURA_CARTAO)
   })
 
@@ -178,7 +178,7 @@ describe('quadro', () => {
   })
 
   it('mudar a busca volta para o primeiro lote, conta só o filtrado e mantém a rolagem lateral', async () => {
-    const alfa = Array.from({ length: 50 }, (_, i) => ({ ...cartao(`a${i}`, 'enviada'), empresa: 'Alfa' }))
+    const alfa = Array.from({ length: 650 }, (_, i) => ({ ...cartao(`a${i}`, 'enviada'), empresa: 'Alfa' }))
     const beta = Array.from({ length: 10 }, (_, i) => ({ ...cartao(`b${i}`, 'enviada'), empresa: 'Beta' }))
     useLoja.setState({ candidaturas: [...alfa, ...beta] })
     render(
@@ -186,12 +186,12 @@ describe('quadro', () => {
         <Candidaturas />
       </LazyMotion>,
     )
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver mais (40 restantes)' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver mais (640 restantes)' }))
     const quadro = coluna('enviada').parentElement as HTMLElement
     quadro.scrollLeft = 700
     await userEvent.type(screen.getByLabelText('Buscar empresa ou cargo'), 'Alfa')
-    expect(await screen.findByRole('button', { name: 'Ver mais (30 restantes)' })).toBeInTheDocument()
-    expect(contagem('enviada')).toBe('50')
+    expect(await screen.findByRole('button', { name: 'Ver mais (630 restantes)' })).toBeInTheDocument()
+    expect(contagem('enviada')).toBe('650')
     // No celular, quem está na coluna Técnica continua nela ao digitar.
     expect(coluna('enviada').parentElement).toBe(quadro)
     expect(quadro.scrollLeft).toBe(700)

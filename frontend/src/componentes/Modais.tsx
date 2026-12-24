@@ -1,10 +1,15 @@
+import { lazy, Suspense } from 'react'
 import { useTela } from '@/estado/tela'
-import { DetalheCandidatura } from './DetalheCandidatura'
-import { FormularioNova } from './FormularioNova'
 import { Dialogo } from './ui/Dialogo'
 
+const DetalheCandidatura = lazy(() => import('./DetalheCandidatura').then(({ DetalheCandidatura }) => ({ default: DetalheCandidatura })))
+const FormularioNova = lazy(() => import('./FormularioNova').then(({ FormularioNova }) => ({ default: FormularioNova })))
+
 export function Modais() {
-  const { modal, aberto, origem, fechar } = useTela()
+  const modal = useTela((s) => s.modal)
+  const aberto = useTela((s) => s.aberto)
+  const origem = useTela((s) => s.origem)
+  const fechar = useTela((s) => s.fechar)
   return (
     <Dialogo
       aberto={aberto && modal !== null}
@@ -13,8 +18,16 @@ export function Modais() {
       rotulo="titulo-modal"
       origem={origem}
     >
-      {modal?.tipo === 'candidatura' && <DetalheCandidatura key={modal.id} id={modal.id} />}
-      {modal?.tipo === 'nova' && <FormularioNova />}
+      <Suspense
+        fallback={
+          <p id="titulo-modal" role="status" className="p-6">
+            Carregando…
+          </p>
+        }
+      >
+        {modal?.tipo === 'candidatura' && <DetalheCandidatura key={modal.id} id={modal.id} />}
+        {modal?.tipo === 'nova' && <FormularioNova />}
+      </Suspense>
     </Dialogo>
   )
 }

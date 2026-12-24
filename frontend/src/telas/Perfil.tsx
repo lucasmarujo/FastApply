@@ -230,3 +230,4 @@ function Medidor({ nota }: { nota: number }) {
     </div>
   )
 }
+import '@/mono.css'

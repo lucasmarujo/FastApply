@@ -44,7 +44,7 @@ describe('modais', () => {
     montar()
     const abrir = screen.getByRole('button', { name: 'Abrir' })
     await userEvent.click(abrir)
-    const dialogo = screen.getByRole('dialog', { name: 'Nova candidatura' })
+    const dialogo = await screen.findByRole('dialog', { name: 'Nova candidatura' })
     expect(dialogo).toHaveAttribute('open')
 
     fireEvent(dialogo, new Event('cancel', { cancelable: true }))
@@ -57,7 +57,7 @@ describe('modais', () => {
     const origem = screen.getByRole('button', { name: 'Abrir' })
     expect(document.body).toHaveFocus()
     act(() => useTela.getState().abrir({ tipo: 'candidatura', id: loja.candidaturas[0].id }, origem))
-    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(origem).toHaveFocus()
   })

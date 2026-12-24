@@ -1,5 +1,4 @@
 import { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react'
-import { Lista } from '@/componentes/Lista'
 import { Icone, type NomeIcone } from '@/componentes/ui/Icone'
 import { OpcaoSegmentada } from '@/componentes/ui/OpcaoSegmentada'
 import { Seletor } from '@/componentes/ui/Seletor'
@@ -9,6 +8,7 @@ import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 
 const Quadro = lazy(() => import('@/componentes/Quadro'))
+const Lista = lazy(() => import('@/componentes/Lista').then(({ Lista }) => ({ default: Lista })))
 const VISOES = [
   { valor: 'quadro', nome: 'Quadro' },
   { valor: 'lista', nome: 'Lista' },
@@ -38,7 +38,8 @@ function Numero({ icone, tom, nome, valor }: { icone: NomeIcone; tom: keyof type
 export default function Candidaturas() {
   const candidaturas = useLoja((s) => s.candidaturas)
   const entrevistas = useLoja((s) => s.entrevistas)
-  const { etapa, filtrarEtapa } = useTela()
+  const etapa = useTela((s) => s.etapa)
+  const filtrarEtapa = useTela((s) => s.filtrarEtapa)
   const [visao, setVisao] = useState<Visao>(etapa === 'todas' ? 'quadro' : 'lista')
   const [busca, setBusca] = useState('')
   const [plataforma, setPlataforma] = useState('todas')
@@ -108,7 +109,13 @@ export default function Candidaturas() {
           <p className="text-texto-apagado texto-corpo">Tente outra palavra ou tire um filtro.</p>
         </div>
       ) : (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <p role="status" className="p-4 text-texto-apagado">
+              Carregando candidaturas…
+            </p>
+          }
+        >
           {/* O filtro recomeça cada coluna no primeiro lote, sem mexer na rolagem lateral. */}
           {visao === 'quadro' ? <Quadro filtro={`${termo}|${plataforma}`} candidaturas={filtradas} /> : <Lista candidaturas={filtradas} />}
         </Suspense>

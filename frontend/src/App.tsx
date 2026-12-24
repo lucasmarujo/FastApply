@@ -1,4 +1,4 @@
-import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'motion/react'
+import { AnimatePresence, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Avisos } from './componentes/Avisos'
@@ -9,6 +9,8 @@ import { useRobo } from './estado/robo'
 import { type Rota, useRota } from './estado/rota'
 import { useSessao } from './estado/sessao'
 import Entrar from './telas/Entrar'
+
+const recursosMotion = () => import('./recursosMotion').then(({ default: recursos }) => recursos)
 
 const TELAS: Record<Rota, ReturnType<typeof lazy>> = {
   hoje: lazy(() => import('./telas/Hoje')),
@@ -39,7 +41,7 @@ function Portal() {
   }, [rota])
 
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={recursosMotion} strict>
       <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 36 }}>
         <div className="flex h-full bg-superficie-lateral">
           <Barra rota={rota} />
@@ -54,7 +56,13 @@ function Portal() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
                 >
-                  <Suspense fallback={null}>
+                  <Suspense
+                    fallback={
+                      <p role="status" className="p-4 text-texto-apagado lg:p-8">
+                        Carregando tela…
+                      </p>
+                    }
+                  >
                     <Tela />
                   </Suspense>
                 </m.div>
