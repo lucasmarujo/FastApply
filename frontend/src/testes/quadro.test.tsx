@@ -76,13 +76,8 @@ async function arrastarComTeclado(elemento: HTMLElement, fim: '[Space]' | '[Esca
   const usuario = userEvent.setup()
   elemento.focus()
   await usuario.keyboard('[Space]')
-  await esperar()
-  for (let i = 0; i < 12; i++) {
-    await usuario.keyboard('[ArrowRight]')
-    await esperar()
-  }
+  await usuario.keyboard('[ArrowRight]')
   await usuario.keyboard(fim)
-  await esperar()
 }
 
 beforeAll(() => {
@@ -119,10 +114,12 @@ describe('quadro', () => {
 
   it('Esc cancela sem mudar a loja', async () => {
     montar([cartao('a', 'enviada')])
-    await arrastarComTeclado(cartaoDe('Empresa a'), '[Escape]')
+    const origem = cartaoDe('Empresa a')
+    await arrastarComTeclado(origem, '[Escape]')
     expect(etapaDe('a')).toBe('enviada')
     expect(useLoja.getState().aviso).toBeNull()
     expect(document.body).toHaveTextContent(/Empresa a voltou para o lugar/)
+    expect(origem).toHaveFocus()
   })
 
   it('muda de etapa pelo teclado e anuncia a nova em português', async () => {
@@ -130,6 +127,28 @@ describe('quadro', () => {
     await arrastarComTeclado(cartaoDe('Empresa a'), '[Space]')
     expect(etapaDe('a')).toBe('triagem')
     expect(document.body).toHaveTextContent(/Empresa a solta em Triagem/)
+    expect(within(coluna('triagem')).getByRole('button', { name: /Empresa a/ })).toHaveFocus()
+    expect(contagem('enviada')).toBe('0')
+    expect(contagem('triagem')).toBe('1')
+    expect(useLoja.getState().aviso?.desfazer).toBeDefined()
+  })
+
+  it('anuncia cada etapa, sem mover com setas verticais nem ultrapassar as bordas', async () => {
+    montar([cartao('a', 'enviada')])
+    const usuario = userEvent.setup()
+    const status = screen.getByRole('status', { name: 'Movimento pelo teclado' })
+    cartaoDe('Empresa a').focus()
+    await usuario.keyboard('[Space][ArrowLeft]')
+    expect(status).toHaveTextContent('Empresa a pega.')
+    for (const etapa of ETAPAS.slice(1)) {
+      await usuario.keyboard('[ArrowRight][ArrowUp][ArrowDown]')
+      expect(status).toHaveTextContent(`Empresa a sobre ${NOME_ETAPA[etapa]}.`)
+      expect(etapaDe('a')).toBe('enviada')
+    }
+    await usuario.keyboard('[ArrowRight]')
+    expect(status).toHaveTextContent('Empresa a sobre Recusada.')
+    await usuario.keyboard('[Enter]')
+    expect(etapaDe('a')).toBe('recusada')
   })
 
   it('numa coluna rolada com centenas de cartões, a rolagem não pula', async () => {
