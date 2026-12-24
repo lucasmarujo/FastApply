@@ -12,6 +12,8 @@ O que é o FastApply, com o que ele é feito e quem cuida de cada parte.
 
 > [!NOTE]
 > Itens marcados com 🟡 são **propostas**: valem como ponto de partida, mas o time ainda precisa confirmar. O resto já está decidido ou já existe no repositório.
+>
+> As decisões arquiteturais da Issue #13 estão registradas em [docs/adr/](docs/adr/README.md).
 
 
 ## A ideia
@@ -51,11 +53,11 @@ flowchart LR
 | **Busca** | Vagas do LinkedIn, da Gupy e de sites de carreira (Ashby, Greenhouse, Lever e outros) | Funciona na linha de comando |
 | **Currículo camaleão** | Um PDF por vaga, gerado do currículo em LaTeX e conferido contra os fatos | Funciona na linha de comando |
 | **Candidatura** | Formulário preenchido e enviado, sem envio repetido | Funciona na linha de comando, em parte das plataformas |
-| **Contato com o recrutador** | E-mail sobre a vaga, com o currículo camaleão em PDF | Não começou |
-| **Portal** | Candidaturas, fila do robô, agenda, análises e nota de ATS | Protótipo com dados de exemplo |
-| **Mentor** | Gaps do currículo e o que estudar primeiro | Simulado, com respostas prontas |
-| **API** | Contas, dados e a ligação entre portal e robô | Login pelo Discord, candidaturas e entrevistas prontos. O portal ainda mostra dados de exemplo |
-| **MCP** | FastApply dentro de assistentes de IA | Não começou |
+| **Contato com o recrutador** | E-mail sobre a vaga, com o currículo camaleão em PDF, pela conta da própria pessoa | Não começou; regras do v1 decididas |
+| **Portal** | Candidaturas, fila do robô, agenda, análises, nota de ATS, configurações, tokens MCP e LGPD | Protótipo com dados de exemplo |
+| **Mentor** | Gaps do currículo e o que estudar primeiro | Simulado com respostas prontas; integração externa decidida para o v1 |
+| **API** | Contas, dados, fila, autorizações e ligação entre portal e robô | Login pelo Discord, candidaturas e entrevistas prontos. Conta própria, protocolo e LGPD decididos; portal ainda mostra dados de exemplo |
+| **MCP** | FastApply dentro de assistentes de IA | Não começou; desenho do v1 decidido |
 
 > **ATS** é o sistema que as empresas usam para receber e filtrar currículos.
 
@@ -70,18 +72,20 @@ Todo contato leva:
 - **Tom educado e formal:** saudação, texto curto, agradecimento e despedida. Sem gíria, sem emoji e sem cobrança.
 - **O currículo camaleão em PDF:** em anexo, o mesmo que foi feito para aquela vaga.
 
-**O e-mail sai direto**, sem a pessoa aprovar cada uma. Por isso, o robô confere o texto antes de enviar. Se algo estiver errado, ele não envia e registra o motivo.
+O contato exige candidatura confirmada, autorização da API e aceite próprio para e-mail, separado dos aceites de modo automático e automação por plataforma. Os aceites são revogáveis. Revisar antes de enviar é o padrão; no modo automático, atendidas essas condições, não é preciso aprovar cada e-mail. Em qualquer modo o robô confere o texto e bloqueia o envio se uma regra falhar. O Gmail local usa apenas o escopo `gmail.send`, com o token no cofre local.
 
-🟡 Regras propostas:
+Regras do v1:
 
 | Regra | Por quê |
 |---|---|
-| Um contato por vaga, sem repetir | Insistir parece spam e queima a pessoa |
+| Um contato por candidatura, sem repetir | Insistir parece spam e queima a pessoa; garantido por restrição única no banco |
 | Texto próprio para cada vaga | Mensagem copiada não mostra interesse |
 | Só o que está no currículo da pessoa | O recrutador vai perguntar na entrevista |
-| Teto diário de e-mails | Evita que o endereço da pessoa caia em spam |
-| Tudo registrado no portal | A pessoa sabe o que foi dito em nome dela |
+| Teto diário configurável de e-mails (padrão 10/dia) | Evita que o endereço da pessoa caia em spam |
+| Tudo registrado no portal, com metadados | A pessoa sabe o que foi dito em nome dela |
 | Sem recrutador identificado, sem contato | Melhor não enviar do que enviar para a pessoa errada |
+| Endereço publicado na vaga ou no site oficial, com domínio coerente | Nunca adivinhar e-mail nem usar endereço sem relação com a empresa |
+| Conferência determinística antes do envio | Falha de regra não envia e registra o motivo |
 
 #### Depois: mensagem no LinkedIn
 
@@ -95,15 +99,18 @@ A primeira versão fala com o recrutador **só por e-mail**. A mensagem no Linke
 | Parte | Pasta | Stack | Situação |
 |---|---|---|---|
 | **API** | `backend/` | **Go** | Decidido |
-| **MCPs** | `backend/` 🟡 | **Go** | Decidido |
+| **MCP** | `backend/` | **Go** | Decidido |
 | **Portal** | `frontend/` | React, TypeScript, Vite, Tailwind, Motion e Zustand | Em uso |
 | **Robô** | `apply_automation/` | Node.js 22+, agent-browser e Chromium | Em uso |
 | **Currículo** | `apply_automation/curriculo/` | LaTeX, Tectonic e um agente de IA | Em uso |
 | **Banco de dados** | `backend/` | PostgreSQL | Decidido |
-| **Contrato da API** | `backend/` | REST descrito em OpenAPI | Decidido |
-| **SDK do MCP** | `backend/` | SDK oficial de MCP para Go | 🟡 Proposta |
+| **Contrato da API** | `backend/` | REST descrito em OpenAPI 3.1 | Decidido |
+| **SDK do MCP** | `backend/` | SDK oficial de MCP para Go | Decidido |
+| **Mentor** | `backend/` | Groq principal, OpenRouter como fallback | Decidido |
 
-**Por que Go:** a API e os MCPs compartilham as mesmas regras e os mesmos tipos, viram um executável simples de publicar e lidam bem com muitas tarefas ao mesmo tempo.
+**Node.js no robô:** o requisito efetivo é o [`engines` do pacote](apply_automation/package.json). A integração do PR #92 eleva o mínimo para 22.9.0 pelo carregamento nativo do `.env`; este pacote documental não altera os executáveis.
+
+**Por que Go:** a API e o MCP usam a mesma stack e o mesmo contrato OpenAPI, viram executáveis simples de publicar e lidam bem com muitas tarefas ao mesmo tempo.
 
 ### Como as partes se ligam
 
@@ -112,35 +119,45 @@ flowchart TB
   P[Portal<br/>React] --> API
   IA[Assistente de IA] --> MCP[MCP do FastApply<br/>Go]
   MCP --> API[API<br/>Go]
-  API --> DB[(Banco de dados)]
+  API --> DB[(PostgreSQL)]
+  API --> MENTOR[Mentor<br/>Groq / OpenRouter]
   API <--> R[Robô<br/>Node.js]
   R --> V[LinkedIn, Gupy e sites de carreira]
-  R --> M[Recrutador<br/>por e-mail]
+  R --> G[Gmail local<br/>gmail.send]
+  G --> M[Recrutador<br/>por e-mail]
 ```
 
-**O robô roda na máquina da pessoa.** A API manda as tarefas e recebe os resultados.
+**O robô roda na máquina da pessoa.** A API é a fonte de verdade de fila, estados, configurações e tetos; o robô é cliente do protocolo e só guarda localmente segredos, perfis de navegador, PDFs e cache temporário.
 
 Este é o desenho alvo. Hoje o portal e o robô ainda não conversam.
 
-A regra que segura o desenho: **tudo passa pela API**. Portal e MCP não acessam o banco direto. Assim, permissão e limite ficam num lugar só.
+A regra que segura o desenho: **tudo passa pela API**. Portal e MCP não acessam o banco direto. Assim, permissão e limite ficam num lugar só. As decisões completas de protocolo, fila, IA local e rubrica estão nas [ADRs](docs/adr/README.md).
 
 ### Login e segurança
 
-**No FastApply, a pessoa entra só com o Discord**, e só quem é membro do servidor da Acelera Dev. Não há cadastro nem senha. Quem hospeda a própria cópia escolhe o servidor. A sessão dura 7 dias: quem sai do servidor perde o acesso em até 7 dias.
+**No FastApply, a pessoa entra com uma conta própria do FastApply**, usando e-mail e senha. A senha é guardada apenas como hash **Argon2id**, o e-mail é verificado por link e a recuperação de senha usa o mesmo canal transacional. A sessão dura **30 dias com renovação**, com cookie `HttpOnly`, `Secure`, `SameSite=Lax` e proteção CSRF. A conta própria substitui o login pelo Discord; contas antigas têm uma ponte de migração de 60 dias, e contas não migradas ficam inacessíveis por mais 90 dias antes do procedimento de exclusão.
 
-O login nas plataformas fica guardado como **sessão (cookie ou token JWT), sempre com criptografia**.
+A pessoa pode **exportar seus dados** e **apagar a conta**. Na exclusão, dados pessoais e credenciais são apagados, sessões, robôs e tokens MCP são revogados e tarefas pendentes são canceladas; a auditoria residual segue uma lista fechada de eventos anonimizados por 90 dias.
 
-🟡 Regras propostas:
+No desenho v1, sessões das plataformas e cache sensível são criptografados em repouso e ficam **somente na máquina da pessoa**; credenciais do Gmail ficam no cofre local. No servidor, os campos sensíveis exigidos pela Issue #13 usam **AES-256-GCM**, com chave fora do banco em chaveiro versionado por variável de ambiente e rotação que mantém a chave anterior para leitura.
+
+Regras decididas:
 
 | Regra | Na prática |
 |---|---|
-| Senha nunca é guardada | A pessoa entra no site uma vez e o robô usa só a sessão |
-| A sessão da plataforma fica na máquina da pessoa | LinkedIn, Gupy e e-mail não passam pelo nosso servidor |
-| Criptografia forte, com a chave separada | AES-256-GCM, com a chave no cofre do sistema operacional |
+| Senha das plataformas nunca é guardada | A pessoa entra no site uma vez e o robô usa só a sessão |
+| A sessão da plataforma fica na máquina da pessoa | As sessões do LinkedIn, Gupy e Gmail não passam pelo nosso servidor |
+| Criptografia forte, com a chave separada | AES-256-GCM nos campos sensíveis do servidor, com chaveiro versionado em ambiente |
 | Sessão vence e pode ser apagada | A pessoa desconecta quando quiser, e o robô pede um novo login |
-| Nada de sessão em log, git ou mensagem de erro | Vale para cookie, token e chave |
+| Nada de sessão em log, git ou mensagem de erro | Vale para cookie, token, chave e dado pessoal |
 
-> Um JWT comum é **assinado, não criptografado**: quem pega o token consegue ler o que tem dentro. Por isso ele também precisa ser criptografado ao ser guardado.
+> Um JWT comum é **assinado, não criptografado**: quem pega o token consegue ler o que tem dentro. Por isso ele também precisa ser protegido ao ser guardado.
+
+### Mentor
+
+O Mentor do portal é a única IA externa do v1. Ele usa **Groq como provedor principal** e **OpenRouter como fallback**, apenas em timeout, HTTP 429 ou HTTP 5xx; erros de autenticação ou configuração não fazem fallback. O circuit breaker é independente por provedor, com padrões iniciais de 20 perguntas/conta/dia, 1.024 tokens de saída, timeout de 20 s e 5 falhas consecutivas com circuito aberto por 60 s, todos sujeitos a hard caps absolutos no servidor.
+
+O prompt enviado ao provedor leva apenas a pergunta e um resumo minimizado (nota ATS, gaps, critérios e estatísticas do funil), sem currículo completo, respostas, contatos ou dados de sessão. Quando os dois provedores falham, o Mentor usa o fallback determinístico de ATS + gaps calculado pelo backend. O portal avisa que o Mentor usa serviço externo.
 
 ## O MCP do FastApply
 
@@ -152,17 +169,19 @@ MCP é um padrão que deixa um assistente de IA usar ferramentas de fora. Com o 
 >
 > "Como estão minhas entrevistas desta semana?"
 
-🟡 Primeiras ferramentas propostas:
+O MCP roda como binário Go separado (`backend/cmd/mcp`), por **stdio local** na máquina da pessoa, e fala com a API por HTTPS; nunca acessa o banco. A autenticação é por token pessoal `fa_mcp_...`, de 256 bits, exibido uma única vez, armazenado só como hash SHA-256, com escopos de leitura e de criar tarefa, validade padrão de 90 dias renovável, revogação e auditoria. OAuth fica para depois do v1.
+
+Ferramentas do v1:
 
 | Ferramenta | Faz | Muda algo? |
 |---|---|---|
 | `buscar_vagas` | Lista vagas com nota de aderência | Não |
 | `listar_candidaturas` | Mostra candidaturas e etapas | Não |
 | `analisar_curriculo` | Dá a nota de ATS e aponta os gaps | Não |
-| `adaptar_curriculo` | Gera o currículo para uma vaga | Cria um arquivo |
-| `enviar_candidatura` | Envia a candidatura | **Sim, pede confirmação** |
+| `adaptar_curriculo` | Solicita a geração do currículo para uma vaga | Sim, cria tarefa |
+| `enviar_candidatura` | Solicita o envio da candidatura | **Sim, pede confirmação explícita** |
 
-Regras do MCP: cada pessoa só enxerga os próprios dados, e os tetos de envio valem igual aos do portal.
+Regras do MCP: cada pessoa só enxerga os próprios dados. `enviar_candidatura` exige confirmação explícita para a vaga e aplica as mesmas regras de elegibilidade, aprovação, aceites, pausas, tetos e permissão de envio do portal.
 
 ## Squads
 
@@ -230,7 +249,7 @@ flowchart LR
 2. **Detalhe** até ela poder ir para Pronta.
 3. **Assuma:** coloque seu nome e mova para Em andamento. 🟡 Uma tarefa por pessoa de cada vez.
 4. **Faça e teste.** Rode os testes da pasta em que mexeu.
-5. **Entregue.** Push direto na `main` ou PR com a label do squad e 2 aprovações. Escreva `Closes #12` (com o número da issue) no commit ou no PR para ela fechar sozinha.
+5. **Entregue.** Abra um PR e respeite as verificações e revisões vigentes. A [ADR-0017](docs/adr/0017-governanca-de-branches-ci-e-codeowners.md) descreve a política-alvo de proteção de `dev` e `main`; este pacote não altera workflows ou rulesets. Referencie a issue no PR para `dev`. Reserve `Closes #12` para a entrega completa à branch padrão: em PR para `dev`, o GitHub não fecha a issue automaticamente.
 
 ### Modelo do card
 
@@ -275,7 +294,7 @@ Hoje a automação só preenche o formulário. A pessoa fica no meio de muitos c
 
 **Escopo**
 
-- **Entra:** escrever o texto em tom educado e formal, conferir, anexar o PDF, enviar direto e registrar o envio.
+- **Entra:** escrever o texto em tom educado e formal, conferir, anexar o PDF, enviar conforme o modo da conta (revisão ou automático) e registrar o envio.
 - **Não entra:** mensagem pelo LinkedIn e resposta automática ao recrutador.
 
 **Critérios de aceite**
@@ -288,20 +307,26 @@ Hoje a automação só preenche o formulário. A pessoa fica no meio de muitos c
 
 **Dependências**
 
-Decidir de onde sai o e-mail e como achar o recrutador. Veja [Em aberto](#em-aberto).
+As regras do v1 estão neste documento e nas [ADRs](docs/adr/README.md): endereço publicado na vaga ou no site oficial com domínio coerente, Gmail local na conta da pessoa e envio somente após a permissão do protocolo.
 
 </details>
 
 ## Roteiro
 
-🟡 Ordem proposta, sem datas. Cada fase só começa quando a anterior estiver de pé.
+Ordem decidida para o v1, sem datas. As dependências podem ser paralelizadas quando o contrato estiver fechado, mas nenhum cliente, robô ou MCP começa antes do contrato que consome.
 
-| Fase | Objetivo | IA | Backend | Frontend |
-|---|---|---|---|---|
-| **1. Base** | Dados reais no portal | Tirar do robô o que é fixo de uma pessoa só | API em Go, contas e candidaturas | Trocar os dados de exemplo pela API |
-| **2. Robô ligado** | Portal comanda o robô | Robô recebe tarefas, devolve o resultado e manda e-mail ao recrutador | Fila, limites e histórico, com os contatos feitos | Fila e estado do robô ao vivo, com os e-mails enviados |
-| **3. MCP** | FastApply dentro do assistente | Definir e avaliar as ferramentas. Avaliar a mensagem no LinkedIn | Servidor MCP em Go | Tela para conectar e desconectar |
-| **4. Inteligência** | Aprender com as respostas | Mentor de verdade e nota melhor | Dados para análise | Análises e recomendações |
+| Etapa | Entrega | Depende de |
+|---|---|---|
+| **1. Decisões** | ADRs da Issue #13, atualização de `PRODUTO.md` e `.specs/STATE.md` | — |
+| **2. Fundação** | Conta própria, sessão, criptografia, migrações e LGPD | 1 |
+| **3. Contrato central** | OpenAPI do protocolo, modelo de tarefas, estados, autorização e idempotência | 1 e 2 |
+| **4. Integração vertical** | Robô + API + portal com fluxo real de uma candidatura; contato com recrutador converge para o protocolo único | 2 e 3 |
+| **5. IA local e rubrica** | Adaptadores, isolamento, avaliação e golden tests; ATS oficial no backend | 3 (integra-se a 4) |
+| **6. Mentor** | Integração externa, cotas, circuit breaker, fallback e fallback determinístico ATS + gaps | 2, 3 e 5 |
+| **7. MCP** | Cliente local via stdio e ferramentas autorizadas | 3 e 4 |
+| **8. Governança e validação final** | CI em todo PR, CODEOWNERS, rulesets e testes ponta a ponta | 2 a 7 |
+
+As fatias verticais, os escopos e as dependências dos próximos cards estão na [ADR-0024](docs/adr/0024-sequencia-de-entrega-e-fatias-verticais.md).
 
 ### Como saber se está dando certo
 
@@ -313,13 +338,17 @@ Também vale olhar a taxa de resposta por plataforma, o tempo até a primeira re
 
 | Assunto | Decisão |
 |---|---|
-| **API e MCPs** | Go |
-| **Formato da API** | REST descrito em OpenAPI |
-| **Banco de dados** | PostgreSQL |
-| **Login no FastApply** | Só pelo Discord, para membros do servidor da Acelera Dev |
-| **Onde o robô roda** | Na máquina da pessoa |
-| **Login das plataformas** | Cookie ou token JWT, guardado com criptografia |
-| **Contato com o recrutador** | Começa só por e-mail, que sai direto, sem aprovação, em tom educado e formal |
+| **API e MCP** | Go; MCP usa SDK oficial e binário separado |
+| **Formato da API** | REST descrito em OpenAPI 3.1 |
+| **Banco de dados** | PostgreSQL; fila no próprio banco com `FOR UPDATE SKIP LOCKED` |
+| **Login no FastApply** | Conta própria com e-mail + senha (Argon2id); sem login por terceiros após a ponte de migração do Discord |
+| **Onde o robô roda** | Na máquina da pessoa, como cliente do protocolo; API é a fonte de verdade |
+| **Login das plataformas** | Cookie ou token JWT somente na máquina da pessoa |
+| **Contato com o recrutador** | E-mail pela conta da pessoa via Gmail local (`gmail.send`), só com endereço publicado e domínio coerente; um por candidatura, com revisão ou modo automático conforme configuração |
+| **Mentor** | Groq principal, OpenRouter como fallback; fallback determinístico de ATS + gaps |
+| **MCP** | Stdio local, token pessoal `fa_mcp_...` com escopos de leitura e criar tarefa, validade padrão de 90 dias |
+| **LGPD** | Exportação e exclusão; auditoria residual anonimizada por 90 dias; backup de 7 dias com livro de exclusões |
+| **Governança** | PR obrigatório em `main` e `dev`, quatro checks de CI, 1 aprovação (2 em caminhos com CODEOWNERS) e CODEOWNERS por caminho |
 | **Modelo do produto** | Open source, sem fins lucrativos |
 | **Licença** | MIT |
 
@@ -330,5 +359,4 @@ Nada aqui está decidido. A recomendação é só um ponto de partida para a con
 | Assunto | 🟡 Recomendação | Quem decide |
 |---|---|---|
 | **Quem completa os squads** | 🟡 Começar pelo Backend, que destrava o portal e o robô. Faltam 1 pessoa em IA, 1 em Backend e 3 em Frontend | Os três squads |
-| **Como achar o recrutador** | 🟡 Usar só o contato publicado na própria vaga ou no site da empresa. Nunca adivinhar e-mail | IA |
-| **De onde sai o e-mail** | 🟡 Da conta da própria pessoa, com a permissão dela: a resposta chega direto para ela | Backend, com o IA |
+| **Operação de e-mail transacional por ambiente** | 🟡 Remetente, domínio e credenciais SMTP definidos no deploy; em desenvolvimento e testes vale o sender de captura local, sem segredo real | Quem opera cada ambiente |
