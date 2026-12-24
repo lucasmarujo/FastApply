@@ -68,6 +68,8 @@ services:
       dockerfile: Dockerfile.dev
     environment:
       API_PROXY_ALVO: http://api:8080
+      VITE_DEMONSTRACAO: ${VITE_DEMONSTRACAO:-false}
+      VITE_API_ENDERECO: ${VITE_API_ENDERECO:-}
     ports:
       - '127.0.0.1:${PORTAL_PORTA:-5173}:5173'
     depends_on:

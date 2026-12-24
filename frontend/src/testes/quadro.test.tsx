@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
 import Quadro from '@/componentes/Quadro'
+import { iniciarDemonstracao } from '@/dados/exemplo'
 import { type Candidatura, ETAPAS, type Etapa, NOME_ETAPA } from '@/dominio/tipos'
 import { useLoja } from '@/estado/loja'
 import Candidaturas from '@/telas/Candidaturas'
 
+iniciarDemonstracao()
 const inicial = useLoja.getState()
 const LARGURA = 268
 const DISTANCIA = 280

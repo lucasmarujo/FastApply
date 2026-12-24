@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TEXTO_INDISPONIVEL } from '@/config'
 import { PLATAFORMAS, type Plataforma } from '@/dominio/tipos'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
@@ -12,6 +13,7 @@ const OPCOES = PLATAFORMAS.map((valor) => ({ valor, nome: valor }))
 /** Nova candidatura (D01 e D02): para vagas enviadas por fora do robô. Entra no quadro como Enviada. */
 export function FormularioNova() {
   const adicionar = useLoja((s) => s.adicionar)
+  const demonstracao = useLoja((s) => s.demonstracao)
   const fechar = useTela((s) => s.fechar)
   const [empresa, setEmpresa] = useState('')
   const [cargo, setCargo] = useState('')
@@ -26,7 +28,7 @@ export function FormularioNova() {
       onSubmit={(e) => {
         e.preventDefault()
         setTentou(true)
-        if (falta.empresa || falta.cargo) return
+        if (!demonstracao || falta.empresa || falta.cargo) return
         adicionar({ empresa: empresa.trim(), cargo: cargo.trim(), plataforma })
         fechar()
       }}
@@ -38,6 +40,11 @@ export function FormularioNova() {
         <BotaoRedondo acao="fechar" aria-label="Fechar" onClick={fechar} className="max-sm:hidden" />
       </div>
       <p className="-mt-2 text-texto-suave texto-legenda">Para vagas que você enviou por fora do robô. Ela entra no quadro como Enviada.</p>
+      {!demonstracao && (
+        <p role="note" className="rounded-bloco bg-superficie-elevada p-3 text-texto-principal texto-legenda">
+          {TEXTO_INDISPONIVEL}
+        </p>
+      )}
       <Campo
         id="nova-empresa"
         rotulo="Empresa"
@@ -55,7 +62,9 @@ export function FormularioNova() {
         <Botao tipo="fantasma" onClick={fechar}>
           Cancelar
         </Botao>
-        <Botao type="submit">Adicionar</Botao>
+        <Botao type="submit" disabled={!demonstracao}>
+          Adicionar
+        </Botao>
       </div>
     </form>
   )

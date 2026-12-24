@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { TEXTO_INDISPONIVEL } from '@/config'
 import { enviadasNoDia, semResposta } from '@/dominio/funil'
 import { CONTAS_DO_ROBO } from '@/dominio/robo'
 import { useIntegracoes } from '@/estado/integracoes'
@@ -12,8 +13,10 @@ export type EstadoRobo = { titulo: string; cor: string; conectado: boolean; ativ
 
 /** Robô ligado, pausado ou desconectado, com a cor do ponto que acompanha o texto. */
 export function useEstadoRobo(): EstadoRobo {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const ligado = useLoja((s) => s.roboLigado)
   const conectado = useIntegracoes((s) => s.roboConectado)
+  if (!demonstracao) return { titulo: TEXTO_INDISPONIVEL, cor: 'var(--status-verde)', conectado: false, ativo: false }
   if (!conectado) return { titulo: 'Robô desconectado', cor: 'var(--status-coral)', conectado, ativo: false }
   if (!ligado) return { titulo: 'Robô pausado', cor: 'var(--marca-amarelo)', conectado, ativo: false }
   return { titulo: 'Robô ligado', cor: 'var(--status-verde)', conectado, ativo: true }
@@ -23,24 +26,28 @@ export type Tarefa = { tipo: 'login'; conta: string } | { tipo: 'captcha'; total
 
 /** O que precisa da pessoa: login vencido de uma conta do robô, vagas paradas no captcha e candidaturas sem resposta. */
 export function useTarefas(): Tarefa[] {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const candidaturas = useLoja((s) => s.candidaturas)
   const pendencias = useLoja((s) => s.pendencias.length)
   const contas = useIntegracoes((s) => s.contas)
   const conectado = useIntegracoes((s) => s.roboConectado)
-  return useMemo(() => {
-    const tarefas: Tarefa[] = []
-    if (conectado) for (const conta of CONTAS_DO_ROBO) if (!contas[conta].logada) tarefas.push({ tipo: 'login', conta })
-    if (pendencias > 0) tarefas.push({ tipo: 'captcha', total: pendencias })
+  const tarefas = useMemo(() => {
+    const lista: Tarefa[] = []
+    if (!demonstracao) return lista
+    if (conectado) for (const conta of CONTAS_DO_ROBO) if (!contas[conta].logada) lista.push({ tipo: 'login', conta })
+    if (pendencias > 0) lista.push({ tipo: 'captcha', total: pendencias })
     const paradas = candidaturas.filter((c) => semResposta(c)).map((c) => c.id)
-    if (paradas.length > 0) tarefas.push({ tipo: 'parada', ids: paradas })
-    return tarefas
-  }, [candidaturas, pendencias, contas, conectado])
+    if (paradas.length > 0) lista.push({ tipo: 'parada', ids: paradas })
+    return lista
+  }, [candidaturas, pendencias, contas, conectado, demonstracao])
+  return tarefas
 }
 
 const MESES = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
 
 /** Título e linha de resumo de cada tela, mostrados no topo do painel. */
 export function useCabecalho(rota: Rota): { titulo: string; resumo: string[]; cor?: string } {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const robo = useEstadoRobo()
   const tarefas = useTarefas()
   const pessoa = usePessoa()
@@ -50,6 +57,29 @@ export function useCabecalho(rota: Rota): { titulo: string; resumo: string[]; co
   const google = useIntegracoes((s) => s.google.conectado)
   const enviadas = useMemo(() => enviadasNoDia(candidaturas), [candidaturas])
   const ativas = useMemo(() => candidaturas.filter((c) => !c.arquivada && c.etapa !== 'recusada'), [candidaturas])
+
+  if (!demonstracao) {
+    switch (rota) {
+      case 'hoje': {
+        const primeiro = pessoa.nome.trim().split(/\s+/)[0] || 'você'
+        return { titulo: `Olá, ${primeiro}`, resumo: [TEXTO_INDISPONIVEL] }
+      }
+      case 'candidaturas':
+        return { titulo: 'Candidaturas', resumo: [TEXTO_INDISPONIVEL] }
+      case 'fila':
+        return { titulo: 'Fila do robô', resumo: [TEXTO_INDISPONIVEL] }
+      case 'agenda':
+        return { titulo: 'Agenda', resumo: [TEXTO_INDISPONIVEL] }
+      case 'analises':
+        return { titulo: 'Análises', resumo: [TEXTO_INDISPONIVEL] }
+      case 'mentor':
+        return { titulo: 'Mentor IA', resumo: [TEXTO_INDISPONIVEL] }
+      case 'integracoes':
+        return { titulo: 'Integrações', resumo: [TEXTO_INDISPONIVEL] }
+      case 'perfil':
+        return { titulo: 'Perfil', resumo: ['Seu nome, cargo e currículo'] }
+    }
+  }
 
   switch (rota) {
     case 'hoje': {

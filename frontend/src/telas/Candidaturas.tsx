@@ -1,4 +1,5 @@
 import { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react'
+import { Indisponivel } from '@/componentes/Indisponivel'
 import { Lista } from '@/componentes/Lista'
 import { Icone, type NomeIcone } from '@/componentes/ui/Icone'
 import { OpcaoSegmentada } from '@/componentes/ui/OpcaoSegmentada'
@@ -36,6 +37,11 @@ function Numero({ icone, tom, nome, valor }: { icone: NomeIcone; tom: keyof type
 }
 
 export default function Candidaturas() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <CandidaturasDemo /> : <Indisponivel detalhe="Adicionar, mover, anotar e arquivar ainda não estão disponíveis." />
+}
+
+function CandidaturasDemo() {
   const candidaturas = useLoja((s) => s.candidaturas)
   const entrevistas = useLoja((s) => s.entrevistas)
   const { etapa, filtrarEtapa } = useTela()

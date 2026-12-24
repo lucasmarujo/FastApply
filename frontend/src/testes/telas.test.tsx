@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
+import { iniciarDemonstracao } from '@/dados/exemplo'
 import { useLoja } from '@/estado/loja'
 import { Lista } from '@/componentes/Lista'
 import { FormularioNova } from '@/componentes/FormularioNova'
@@ -9,6 +10,7 @@ import Fila from '@/telas/Fila'
 import Mentor from '@/telas/Mentor'
 import Perfil from '@/telas/Perfil'
 
+iniciarDemonstracao()
 const inicial = useLoja.getState()
 const montar = (tela: React.ReactNode) => render(<LazyMotion features={domMax}>{tela}</LazyMotion>)
 
@@ -66,7 +68,7 @@ describe('telas', () => {
     await userEvent.paste('\\section{Skills} Python')
     expect(await screen.findByText('Precisa de ajuste')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-    expect(JSON.parse(localStorage.getItem('fastapply:perfil') ?? '{}')).toMatchObject({ tex: '\\section{Skills} Python' })
+    expect(JSON.parse(localStorage.getItem('fastapply:perfil:demo') ?? '{}')).toMatchObject({ tex: '\\section{Skills} Python' })
   })
   it('recusa arquivo que não é .tex', async () => {
     montar(<Perfil />)

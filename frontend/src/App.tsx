@@ -1,10 +1,11 @@
 import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Avisos } from './componentes/Avisos'
 import { Barra } from './componentes/Barra'
 import { Modais } from './componentes/Modais'
 import { Topo } from './componentes/Topo'
+import { useLoja } from './estado/loja'
 import { useRobo } from './estado/robo'
 import { type Rota, useRota } from './estado/rota'
 import { useSessao } from './estado/sessao'
@@ -22,11 +23,49 @@ const TELAS: Record<Rota, ReturnType<typeof lazy>> = {
 }
 
 export function App() {
-  const dentro = useSessao((s) => s.situacao === 'dentro')
+  const situacao = useSessao((s) => s.situacao)
+  const contaId = useSessao((s) => s.conta?.id ?? null)
+  const demonstrando = useLoja((s) => s.demonstracao)
+  const [demoPronta, setDemoPronta] = useState(import.meta.env.VITE_DEMONSTRACAO !== 'true')
+
   useEffect(() => {
+    if (import.meta.env.VITE_DEMONSTRACAO === 'true') {
+      let ativo = true
+      void import('./dados/exemplo').then(({ iniciarDemonstracao }) => {
+        if (!ativo) return
+        iniciarDemonstracao()
+        setDemoPronta(true)
+      })
+      return () => {
+        ativo = false
+      }
+    }
     void useSessao.getState().carregar()
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') void useSessao.getState().revalidar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('focus', aoVoltar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('focus', aoVoltar)
+    }
   }, [])
-  return dentro ? <Portal /> : <Entrar />
+
+  if (import.meta.env.VITE_DEMONSTRACAO === 'true') {
+    if (!demoPronta || !demonstrando) {
+      return (
+        <main className="grid h-full place-items-center bg-superficie-fundo">
+          <p role="status" className="text-texto-apagado texto-corpo">
+            Carregando...
+          </p>
+        </main>
+      )
+    }
+    return <Portal key="demonstracao" />
+  }
+
+  return situacao === 'dentro' ? <Portal key={contaId ?? 'conta'} /> : <Entrar />
 }
 
 function Portal() {

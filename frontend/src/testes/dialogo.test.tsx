@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
 import { Avisos } from '@/componentes/Avisos'
 import { Modais } from '@/componentes/Modais'
+import { iniciarDemonstracao } from '@/dados/exemplo'
 import { useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 
+iniciarDemonstracao()
 const loja = useLoja.getState()
 const tela = useTela.getState()
 

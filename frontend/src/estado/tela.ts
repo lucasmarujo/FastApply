@@ -13,6 +13,7 @@ type Tela = {
   fechar(): void
   filtrarEtapa(etapa: Etapa | 'todas'): void
   verEtapa(etapa: Etapa): void
+  reiniciar(): void
 }
 
 export const useTela = create<Tela>((set) => ({
@@ -27,4 +28,5 @@ export const useTela = create<Tela>((set) => ({
     set({ etapa })
     irPara('candidaturas')
   },
+  reiniciar: () => set({ modal: null, aberto: false, origem: null, etapa: 'todas' }),
 }))

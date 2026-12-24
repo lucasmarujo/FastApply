@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
 import { Barra } from '@/componentes/Barra'
+import { iniciarDemonstracao } from '@/dados/exemplo'
 import { useAparencia } from '@/estado/aparencia'
 import { useLoja } from '@/estado/loja'
 
@@ -16,6 +17,7 @@ const salvo = () => JSON.parse(localStorage.getItem('fastapply:aparencia') ?? '{
 beforeAll(() => {
   window.matchMedia = ((media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
 })
+iniciarDemonstracao()
 const loja = useLoja.getState()
 beforeEach(() => {
   useLoja.setState(loja, true)

@@ -4,6 +4,7 @@ import { SearchIcon } from '@/componentes/icones/search'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { TEXTO_INDISPONIVEL } from '@/config'
 import { filtrar, normalizar } from '@/dominio/funil'
 import { useLoja } from '@/estado/loja'
 import { irPara, type Rota } from '@/estado/rota'
@@ -102,6 +103,7 @@ export function Busca() {
 }
 
 function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; origem(): HTMLElement | null }) {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const candidaturas = useLoja((s) => s.candidaturas)
   const abrir = useTela((s) => s.abrir)
   const achadas = useMemo(() => filtrar(candidaturas, { busca, etapa: 'todas', plataforma: 'todas' }).slice(0, MAXIMO), [candidaturas, busca])
@@ -131,7 +133,7 @@ function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; 
 
   return (
     <Command.List className="max-h-[min(460px,65dvh)] overflow-y-auto">
-      <Command.Empty className="py-10 text-center text-apagado">Nada com esse nome.</Command.Empty>
+      <Command.Empty className="py-10 text-center text-apagado">{demonstracao ? 'Nada com esse nome.' : TEXTO_INDISPONIVEL}</Command.Empty>
       {telas.length > 0 && !vazio && (
         <Command.Group heading="Telas">
           {telas.map(([rota, nome]) => (
