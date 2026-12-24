@@ -3,10 +3,20 @@ import { mkdtempSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { carregarToken, desconectar, ESCOPO_ENVIO, esperarCodigo, gerarPkce, montarUrlAutorizacao, obterAccessToken, salvarToken, trocarCodigo } from './gmail.mjs'
+import {
+  carregarToken,
+  desconectar,
+  ESCOPO_ENVIO,
+  esperarCodigo,
+  gerarPkce,
+  montarUrlAutorizacao,
+  obterAccessToken,
+  salvarToken,
+  trocarCodigo,
+} from './gmail.mjs'
 
 const caminho = () => join(mkdtempSync(join(tmpdir(), 'gmail-')), 'dados', 'gmail-token.json')
-const resposta = (dados) => async () => ({ ok: true, status: 200, json: async () => dados })
+const resposta = (dados) => async () => Response.json(dados)
 
 test('url de autorização pede só o escopo de enviar, com PKCE', () => {
   const { desafio } = gerarPkce()
@@ -18,12 +28,23 @@ test('url de autorização pede só o escopo de enviar, com PKCE', () => {
 
 test('troca de código guarda refresh token e exige que ele venha', async () => {
   const token = await trocarCodigo({
-    codigo: 'c', verificador: 'v', clientId: 'id', clientSecret: 's', redirectUri: 'http://127.0.0.1:1',
+    codigo: 'c',
+    verificador: 'v',
+    clientId: 'id',
+    clientSecret: 's',
+    redirectUri: 'http://127.0.0.1:1',
     fetchImpl: resposta({ refresh_token: 'refresh', access_token: 'access', expires_in: 3600 }),
   })
   assert.equal(token.refreshToken, 'refresh')
   await assert.rejects(
-    trocarCodigo({ codigo: 'c', verificador: 'v', clientId: 'id', clientSecret: 's', redirectUri: 'x', fetchImpl: resposta({ access_token: 'a', expires_in: 1 }) }),
+    trocarCodigo({
+      codigo: 'c',
+      verificador: 'v',
+      clientId: 'id',
+      clientSecret: 's',
+      redirectUri: 'x',
+      fetchImpl: resposta({ access_token: 'a', expires_in: 1 }),
+    }),
     /refresh token/,
   )
 })
@@ -39,9 +60,22 @@ test('token salva local com permissão 600 e carrega de volta', () => {
 test('access token válido não renova, vencido renova e salva', async () => {
   const arquivo = caminho()
   salvarToken({ refreshToken: 'r', accessToken: 'valido', expiraEm: Date.now() + 3600_000 }, arquivo)
-  assert.equal(await obterAccessToken({ clientId: 'id', clientSecret: 's', caminho: arquivo, fetchImpl: async () => { throw new Error('não devia chamar') } }), 'valido')
+  assert.equal(
+    await obterAccessToken({
+      clientId: 'id',
+      clientSecret: 's',
+      caminho: arquivo,
+      fetchImpl: async () => {
+        throw new Error('não devia chamar')
+      },
+    }),
+    'valido',
+  )
   salvarToken({ refreshToken: 'r', accessToken: 'velho', expiraEm: 0 }, arquivo)
-  assert.equal(await obterAccessToken({ clientId: 'id', clientSecret: 's', caminho: arquivo, fetchImpl: resposta({ access_token: 'novo', expires_in: 3600 }) }), 'novo')
+  assert.equal(
+    await obterAccessToken({ clientId: 'id', clientSecret: 's', caminho: arquivo, fetchImpl: resposta({ access_token: 'novo', expires_in: 3600 }) }),
+    'novo',
+  )
   assert.equal(carregarToken(arquivo).accessToken, 'novo')
 })
 
@@ -50,7 +84,16 @@ test('sem conexão devolve null e desconectar revoga e apaga', async () => {
   assert.equal(await obterAccessToken({ clientId: 'id', clientSecret: 's', caminho: arquivo }), null)
   salvarToken({ refreshToken: 'r' }, arquivo)
   let revogou = false
-  assert.deepEqual(await desconectar({ caminho: arquivo, fetchImpl: async () => { revogou = true; return { ok: true } } }), { revogado: true })
+  assert.deepEqual(
+    await desconectar({
+      caminho: arquivo,
+      fetchImpl: async () => {
+        revogou = true
+        return new Response(null, { status: 200 })
+      },
+    }),
+    { revogado: true },
+  )
   assert.equal(revogou, true)
   assert.equal(carregarToken(arquivo), null)
 })
@@ -58,9 +101,17 @@ test('sem conexão devolve null e desconectar revoga e apaga', async () => {
 test('revogação que falha mantém o arquivo pra tentar de novo', async () => {
   const arquivo = caminho()
   salvarToken({ refreshToken: 'r' }, arquivo)
-  assert.deepEqual(await desconectar({ caminho: arquivo, fetchImpl: async () => ({ ok: false, status: 500 }) }), { revogado: false })
+  assert.deepEqual(await desconectar({ caminho: arquivo, fetchImpl: async () => new Response(null, { status: 500 }) }), { revogado: false })
   assert.equal(carregarToken(arquivo).refreshToken, 'r')
-  assert.deepEqual(await desconectar({ caminho: arquivo, fetchImpl: async () => { throw new Error('sem rede') } }), { revogado: false })
+  assert.deepEqual(
+    await desconectar({
+      caminho: arquivo,
+      fetchImpl: async () => {
+        throw new Error('sem rede')
+      },
+    }),
+    { revogado: false },
+  )
   assert.equal(carregarToken(arquivo).refreshToken, 'r')
 })
 

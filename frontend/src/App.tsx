@@ -3,6 +3,7 @@ import * as m from 'motion/react-m'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Avisos } from './componentes/Avisos'
 import { Barra } from './componentes/Barra'
+import { Carregamento } from './componentes/Carregamento'
 import { Modais } from './componentes/Modais'
 import { Topo } from './componentes/Topo'
 import { useRobo } from './estado/robo'
@@ -22,11 +23,12 @@ const TELAS: Record<Rota, ReturnType<typeof lazy>> = {
 }
 
 export function App() {
-  const dentro = useSessao((s) => s.situacao === 'dentro')
+  const situacao = useSessao((s) => s.situacao)
   useEffect(() => {
     void useSessao.getState().carregar()
   }, [])
-  return dentro ? <Portal /> : <Entrar />
+  if (situacao === 'carregando') return <Carregamento sessao />
+  return situacao === 'dentro' ? <Portal /> : <Entrar />
 }
 
 function Portal() {
@@ -54,7 +56,7 @@ function Portal() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
                 >
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<Carregamento />}>
                     <Tela />
                   </Suspense>
                 </m.div>

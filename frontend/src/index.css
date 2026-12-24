@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+@media (prefers-reduced-motion: no-preference) {
+  .animacao-arremesso {
+    animation: arremesso 1.4s ease-in-out infinite;
+  }
+
+  .animacao-piscar {
+    animation: piscar 4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+/* Posições relativas à largura da marca, conforme o storyboard L02. */
+@keyframes arremesso {
+  0% {
+    transform: translate(-125%, 24%) rotate(0deg) scale(0.64);
+  }
+  20% {
+    transform: translate(-55%, -36%) rotate(260deg) scale(0.76);
+  }
+  43% {
+    transform: translate(26%, -78%) rotate(620deg) scale(0.87);
+  }
+  66% {
+    transform: translate(116%, -32%) rotate(980deg) scale(0.76);
+  }
+  86%,
+  100% {
+    transform: translate(0, 0) rotate(1080deg) scale(1);
+  }
+}
+
+@keyframes piscar {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
 /*
   Tema do design v2 (design/fastapply.figcraft, coleção FastApply).
   Cada variável do arquivo vira uma cor do Tailwind com o mesmo nome, trocando "/" por "-":

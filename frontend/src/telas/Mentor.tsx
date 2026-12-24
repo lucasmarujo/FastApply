@@ -3,6 +3,7 @@ import { ArrowUpIcon } from '@/componentes/icones/arrow-up'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Botao } from '@/componentes/ui/Botao'
+import { PersonagemMentor } from '@/componentes/PersonagemMentor'
 import { Icone } from '@/componentes/ui/Icone'
 import { taxaPorPlataforma } from '@/dominio/funil'
 import { responderMentor, SUGESTOES } from '@/dominio/mentor'
@@ -44,6 +45,7 @@ export default function Mentor() {
   return (
     <div className="grid h-full gap-3 px-4 pb-6 lg:grid-cols-[minmax(0,1fr)_352px] lg:px-8">
       <section aria-label="Conversa com o mentor" className="flex min-h-[480px] flex-col rounded-cartao bg-superficie-cartao p-4 sm:p-7">
+        <PersonagemMentor />
         <p className="sr-only" role="status">
           {pensando ? 'Comparando com suas vagas' : ''}
         </p>
