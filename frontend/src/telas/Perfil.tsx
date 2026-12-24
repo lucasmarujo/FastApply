@@ -158,7 +158,9 @@ export default function Perfil() {
           <span className="min-w-0 flex-1">
             <b className="block text-texto-principal texto-rotulo">{ats.vazio ? 'Nenhum currículo ainda' : `${tex.split('\n').length} linhas de LaTeX`}</b>
             <span id="ajuda-tex" className="block text-texto-apagado texto-detalhe">
-              {demonstracao ? 'O robô usa este currículo como base para cada vaga. Cole o código ou solte o arquivo aqui.' : 'Cole o código ou solte o arquivo aqui.'}
+              {demonstracao
+                ? 'O robô usa este currículo como base para cada vaga. Cole o código ou solte o arquivo aqui.'
+                : 'Cole o código ou solte o arquivo aqui.'}
             </span>
           </span>
           <input

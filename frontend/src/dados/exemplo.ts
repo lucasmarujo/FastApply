@@ -1,5 +1,15 @@
 import { DIA, inicioDoDia } from '@/lib/datas'
-import { type Candidatura, type Entrevista, type Etapa, type Passo, type Pendencia, PLATAFORMAS, type Perfil, type Plataforma, type Vaga } from '@/dominio/tipos'
+import {
+  type Candidatura,
+  type Entrevista,
+  type Etapa,
+  type Passo,
+  type Pendencia,
+  PLATAFORMAS,
+  type Perfil,
+  type Plataforma,
+  type Vaga,
+} from '@/dominio/tipos'
 import { useIntegracoes } from '@/estado/integracoes'
 import { useLoja } from '@/estado/loja'
 import { TEX_EXEMPLO } from './curriculo-exemplo'

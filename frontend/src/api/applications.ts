@@ -75,10 +75,7 @@ function newIdempotencyKey(): string {
   return `application-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-export function createApplication(
-  input: NewApplication,
-  options: string | CreateOptions = {},
-): Promise<Application> {
+export function createApplication(input: NewApplication, options: string | CreateOptions = {}): Promise<Application> {
   const resolved = typeof options === 'string' ? { idempotencyKey: options } : options
   const key = resolved.idempotencyKey ?? newIdempotencyKey()
   return request<Application>('/v1/applications', {
