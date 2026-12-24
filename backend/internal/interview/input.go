@@ -4,11 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
-	"regexp"
 	"time"
-
-	// The zone names must not depend on the files of the machine the API runs on.
-	_ "time/tzdata"
 
 	"github.com/lucasmarujo/FastApply/backend/internal/problem"
 	"github.com/lucasmarujo/FastApply/backend/internal/request"
@@ -20,9 +16,6 @@ const (
 	// maxMinutes is also in the table's check and in the period query.
 	maxMinutes = 480
 )
-
-// zonePattern takes the IANA names as written: every part starts with a capital, as in America/Sao_Paulo or UTC.
-var zonePattern = regexp.MustCompile(`^[A-Z][A-Za-z0-9_+-]*(/[A-Z][A-Za-z0-9_+-]*)*$`)
 
 // schedule is what remarcar changes, and what criar sets first.
 type schedule struct {
@@ -79,17 +72,8 @@ func readSchedule(body request.Fields, wrong []problem.Field) (s schedule, _ []p
 	s.minutes = minutes
 
 	s.timeZone, _ = request.Read[string](body, "fuso")
-	if !knownZone(s.timeZone) {
+	if !request.IsZone(s.timeZone) {
 		wrong = append(wrong, problem.Field{Name: "fuso", Message: "Use um fuso IANA, como America/Sao_Paulo."})
 	}
 	return s, wrong
-}
-
-// knownZone refuses Local, which is the server's zone, and the empty name, which is UTC.
-func knownZone(name string) bool {
-	if name == "Local" || !zonePattern.MatchString(name) {
-		return false
-	}
-	_, err := time.LoadLocation(name)
-	return err == nil
 }

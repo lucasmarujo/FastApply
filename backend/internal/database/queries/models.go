@@ -9,12 +9,16 @@ import (
 )
 
 type Account struct {
-	ID          string
-	DiscordID   string
-	Username    string
-	DisplayName string
-	Avatar      *string
-	CreatedAt   time.Time
+	ID                string
+	DiscordID         string
+	Username          string
+	DisplayName       string
+	Avatar            *string
+	CreatedAt         time.Time
+	ContactAutomation bool
+	ContactConsent    bool
+	ContactDailyLimit int32
+	TimeZone          string
 }
 
 type Application struct {
@@ -49,6 +53,16 @@ type Interview struct {
 	Minutes        int32
 	TimeZone       string
 	Cancelled      bool
+	UpdatedAt      time.Time
+}
+
+type RecruiterContact struct {
+	ID             string
+	AccountID      string
+	ApplicationID  string
+	IdempotencyKey string
+	Status         string
+	ReservedAt     time.Time
 	UpdatedAt      time.Time
 }
 

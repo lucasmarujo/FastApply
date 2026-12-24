@@ -49,6 +49,13 @@ Duas regras evitam perder dados. Quem chama a API precisa seguir as duas, nas ca
 
 Uma entrevista guarda o `inicio` como instante, em milissegundos, e o `fuso` em que a pessoa marcou, com nome IANA, como `America/Sao_Paulo`. A consulta por período traz as entrevistas que tocam o período, sem as canceladas.
 
+### Contato com recrutadores
+
+O robô ainda não tem rota: ela espera o pareamento da #13. Já funcionam as preferências (`/v1/recruiter-contacts/settings`) e o histórico (`/v1/recruiter-contacts`). A regra de envio está pronta em `internal/contact`, e a rota do robô só vai chamar duas funções:
+
+- `Reserve` autoriza um e-mail. Só envia quem recebe `allowed` verdadeiro. Repetir o código devolve a mesma tentativa, sem autorizar de novo, porque o e-mail pode já ter saído.
+- `Record` guarda o resultado, que não muda mais. Só `nao_enviado` e `falha_confirmada` liberam outra tentativa e devolvem a vaga do dia. `desconhecido` nunca libera.
+
 ### Entrar com o Discord de verdade
 
 1. Em https://discord.com/developers/applications, crie um aplicativo.
@@ -99,6 +106,7 @@ Dez logins recusados do mesmo IP em 15 minutos bloqueiam novas tentativas dele p
 | `internal/application/` | Candidaturas: criar, listar, mudar de etapa, anotar e arquivar |
 | `internal/auth/` | Login, sessões e a proteção das rotas |
 | `internal/config/` | Leitura e conferência das variáveis de ambiente |
+| `internal/contact/` | Contato com recrutadores: consentimento, limite diário, autorização de envio e histórico |
 | `internal/database/` | Conexão, migrações e consultas do PostgreSQL |
 | `internal/discord/` | Conversa com o Discord, e o Discord de mentira |
 | `internal/interview/` | Entrevistas: marcar, remarcar, cancelar e consultar por período |

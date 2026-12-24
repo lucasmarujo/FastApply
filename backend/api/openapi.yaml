@@ -9,6 +9,7 @@ tags:
   - name: Conta
   - name: Candidaturas
   - name: Entrevistas
+  - name: Contato com recrutadores
   - name: Serviço
 paths:
   /healthz:
@@ -801,6 +802,114 @@ paths:
           $ref: '#/components/responses/ValidacaoFalhou'
         '500':
           $ref: '#/components/responses/ErroInterno'
+  /v1/recruiter-contacts:
+    get:
+      tags: [Contato com recrutadores]
+      operationId: listarContatos
+      summary: Lista o histórico de contatos com recrutadores
+      description: |
+        Uma linha por tentativa, da mais nova para a mais antiga. Guarda só a situação e as datas: nunca o texto do
+        e-mail, o endereço ou o PDF.
+      security:
+        - sessao: []
+      parameters:
+        - name: candidaturaId
+          in: query
+          description: Mostra só os contatos desta candidatura. Se ela não existe ou é de outra conta, a lista vem vazia.
+          schema:
+            type: string
+            format: uuid
+        - name: pagina
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: limite
+          in: query
+          description: Quantos vêm em cada página.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Uma página do histórico. Vem vazia quando não há contato ou a página passa da última.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaContatos'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/recruiter-contacts/settings:
+    get:
+      tags: [Contato com recrutadores]
+      operationId: verPreferenciasDeContato
+      summary: Mostra o consentimento e o limite de contatos
+      description: Conta nova começa com tudo desligado, limite de 10 por dia e fuso `America/Sao_Paulo`.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: As preferências da conta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenciasDeContato'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    patch:
+      tags: [Contato com recrutadores]
+      operationId: mudarPreferenciasDeContato
+      summary: Dá ou revoga o consentimento e muda o limite
+      description: |
+        Só muda os campos enviados; mande pelo menos um. Desligar a automação ou revogar o consentimento para na hora
+        as novas autorizações. Um contato já autorizado ainda pode sair e recebe o resultado dele.
+      security:
+        - sessao: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                automacao:
+                  $ref: '#/components/schemas/AutomacaoDeContato'
+                consentimento:
+                  $ref: '#/components/schemas/ConsentimentoDeContato'
+                limiteDiario:
+                  $ref: '#/components/schemas/LimiteDiarioDeContato'
+                fuso:
+                  $ref: '#/components/schemas/FusoDaConta'
+      responses:
+        '200':
+          description: As preferências como ficaram.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenciasDeContato'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
 components:
   parameters:
     Entrevista:
@@ -1123,6 +1232,78 @@ components:
         total:
           type: integer
           description: Quantas existem em todas as páginas.
+        totalPaginas:
+          type: integer
+    AutomacaoDeContato:
+      type: boolean
+      description: Liga o contato automático com recrutadores.
+    ConsentimentoDeContato:
+      type: boolean
+      description: A pessoa aceita que o robô escreva a recrutadores em nome dela. Pode ser revogado a qualquer momento.
+    LimiteDiarioDeContato:
+      type: integer
+      minimum: 1
+      maximum: 2000
+      description: Quantos contatos podem sair por dia. Conta também os de resultado desconhecido.
+      example: 10
+    FusoDaConta:
+      type: string
+      description: Nome IANA do fuso em que o dia vira e o limite recomeça.
+      example: America/Sao_Paulo
+    PreferenciasDeContato:
+      type: object
+      additionalProperties: false
+      required: [automacao, consentimento, limiteDiario, fuso]
+      properties:
+        automacao:
+          $ref: '#/components/schemas/AutomacaoDeContato'
+        consentimento:
+          $ref: '#/components/schemas/ConsentimentoDeContato'
+        limiteDiario:
+          $ref: '#/components/schemas/LimiteDiarioDeContato'
+        fuso:
+          $ref: '#/components/schemas/FusoDaConta'
+    Contato:
+      type: object
+      additionalProperties: false
+      required: [id, candidaturaId, situacao, reservadoEm, atualizadoEm]
+      properties:
+        id:
+          type: string
+          format: uuid
+        candidaturaId:
+          type: string
+          format: uuid
+        situacao:
+          type: string
+          enum: [reservado, enviado, nao_enviado, falha_confirmada, desconhecido]
+          description: |
+            `reservado` foi autorizado e ainda não tem resultado. `nao_enviado` e `falha_confirmada` têm certeza de que
+            nada saiu, e só eles deixam tentar de novo. `desconhecido` pode ter saído e nunca é reenviado.
+        reservadoEm:
+          $ref: '#/components/schemas/Momento'
+        atualizadoEm:
+          $ref: '#/components/schemas/Momento'
+    ListaContatos:
+      type: object
+      additionalProperties: false
+      required: [dados, pagina, limite, quantidade, total, totalPaginas]
+      properties:
+        dados:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Contato'
+        pagina:
+          type: integer
+        limite:
+          type: integer
+        quantidade:
+          type: integer
+          description: Quantos vieram nesta página.
+        total:
+          type: integer
+          description: Quantos existem em todas as páginas.
         totalPaginas:
           type: integer
   responses:
