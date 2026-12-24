@@ -53,42 +53,34 @@ export default function Entrar() {
         </div>
 
         <section aria-label="Entrar" className="grid justify-items-center gap-4 rounded-[32px] bg-superficie-cartao p-8 text-center sm:p-12">
-          {situacao === 'carregando' ? (
-            <p role="status" className="py-16 text-texto-apagado texto-corpo">
-              Carregando...
-            </p>
+          <Marca className="size-[88px] rounded-[24px] [&>svg]:w-14" />
+          <h2 className="mt-4 text-texto-principal titulo-destaque">Entrar</h2>
+          {situacao === 'erro' ? (
+            <>
+              <p role="alert" className="text-texto-suave texto-corpo">
+                Não deu para falar com o servidor.
+              </p>
+              <Botao tamanho="g" className="mt-4 w-full" onClick={() => void carregar()}>
+                Tentar de novo
+              </Botao>
+            </>
           ) : (
             <>
-              <Marca className="size-[88px] rounded-[24px] [&>svg]:w-14" />
-              <h2 className="mt-4 text-texto-principal titulo-destaque">Entrar</h2>
-              {situacao === 'erro' ? (
-                <>
-                  <p role="alert" className="text-texto-suave texto-corpo">
-                    Não deu para falar com o servidor.
-                  </p>
-                  <Botao tamanho="g" className="mt-4 w-full" onClick={() => void carregar()}>
-                    Tentar de novo
-                  </Botao>
-                </>
-              ) : (
-                <>
-                  <p className="text-texto-apagado texto-legenda">Use sua conta do Discord para continuar.</p>
-                  {motivo && (
-                    <p role="alert" className="w-full rounded-bloco bg-superficie-elevada p-3 text-texto-principal texto-legenda">
-                      {motivo}
-                    </p>
-                  )}
-                  <LinkBotao href={ENDERECO_DE_ENTRADA} tamanho="g" className="mt-6 w-full">
-                    Entrar com o Discord
-                  </LinkBotao>
-                </>
+              <p className="text-texto-apagado texto-legenda">Use sua conta do Discord para continuar.</p>
+              {motivo && (
+                <p role="alert" className="w-full rounded-bloco bg-superficie-elevada p-3 text-texto-principal texto-legenda">
+                  {motivo}
+                </p>
               )}
-              <div className="mt-6 grid w-full gap-4 pt-6 text-left text-texto-apagado texto-detalhe shadow-[0_-1px_0_var(--superficie-divisor)]">
-                <p>Só para membros da comunidade Acelera Dev no Discord.</p>
-                <p>Código aberto, licença MIT.</p>
-              </div>
+              <LinkBotao href={ENDERECO_DE_ENTRADA} tamanho="g" className="mt-6 w-full">
+                Entrar com o Discord
+              </LinkBotao>
             </>
           )}
+          <div className="mt-6 grid w-full gap-4 pt-6 text-left text-texto-apagado texto-detalhe shadow-[0_-1px_0_var(--superficie-divisor)]">
+            <p>Só para membros da comunidade Acelera Dev no Discord.</p>
+            <p>Código aberto, licença MIT.</p>
+          </div>
         </section>
       </div>
     </main>
