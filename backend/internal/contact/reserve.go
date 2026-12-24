@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -54,7 +55,7 @@ func (c *Contacts) Reserve(ctx context.Context, accountID, applicationID, key st
 		first, err := q.FindContactByKey(ctx, queries.FindContactByKeyParams{AccountID: accountID, IdempotencyKey: key})
 		if err == nil {
 			row = queries.FindContactRow(first)
-			if row.ApplicationID != applicationID {
+			if !strings.EqualFold(row.ApplicationID, applicationID) {
 				return ErrKeyReused
 			}
 			return nil

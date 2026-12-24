@@ -59,6 +59,15 @@ func TestRoutesNeedASession(t *testing.T) {
 	wantProblem(t, visitor.do(http.MethodPatch, settingsPath, `{"consentimento":true}`), http.StatusUnauthorized)
 }
 
+func TestConsentCannotBeGivenFromAnotherSite(t *testing.T) {
+	maria := newAPI(t).login(t, "maria")
+	wantProblem(t, maria.do(http.MethodPatch, settingsPath, `{"consentimento":true}`,
+		"Origin", "https://outro.test", "Sec-Fetch-Site", "cross-site"), http.StatusForbidden)
+	if got := want[settings](t, maria.do(http.MethodGet, settingsPath, ""), http.StatusOK); got.Consent {
+		t.Error("another site gave the consent")
+	}
+}
+
 func TestHistoryPagesByAccountAndApplication(t *testing.T) {
 	api := newAPI(t)
 	maria, joao := api.robotReady(t, "maria", 10), api.login(t, "joao")

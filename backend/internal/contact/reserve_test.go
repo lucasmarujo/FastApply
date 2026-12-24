@@ -3,6 +3,7 @@ package contact_test
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,6 +36,33 @@ func together[T any](calls int, call func(n int) T) []T {
 	return all
 }
 
+// contest makes the calls overlap on any machine: no contact can be saved until every call that got a connection
+// is waiting for a lock. Without the account lock, they have all passed the checks by then.
+func contest[T any](t *testing.T, api *testAPI, calls int, call func(n int) T) []T {
+	t.Helper()
+	tx, err := api.pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(t.Context()) }()
+	if _, err := tx.Exec(t.Context(), "LOCK TABLE recruiter_contact IN SHARE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan []T, 1)
+	go func() { done <- together(calls, call) }()
+	// This transaction holds one of the pool's connections.
+	for waiting, want := 0, min(calls, int(api.pool.Config().MaxConns)-1); waiting < want && len(done) == 0; time.Sleep(5 * time.Millisecond) {
+		if err := tx.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_clear_snapshot(), pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	return <-done
+}
+
 func TestReserveSaysWhyItRefuses(t *testing.T) {
 	api := newAPI(t)
 	maria, joao := api.login(t, "maria"), api.robotReady(t, "joao", 10)
@@ -63,7 +91,7 @@ func TestOneApplicationLetsOneContactOut(t *testing.T) {
 	maria := api.robotReady(t, "maria", 100)
 	applied := maria.apply()
 	allowed := 0
-	for _, got := range together(20, func(n int) reservation {
+	for _, got := range contest(t, api, 20, func(n int) reservation {
 		row, ok, err := api.service.Reserve(t.Context(), maria.id, applied, fmt.Sprintf("robot-%d", n))
 		return reservation{row, ok, err}
 	}) {
@@ -88,7 +116,7 @@ func TestApplicationsDisputeTheLastPlacesOfTheDay(t *testing.T) {
 		applications[n] = maria.apply()
 	}
 	allowed := 0
-	for _, got := range together(len(applications), func(n int) reservation {
+	for _, got := range contest(t, api, len(applications), func(n int) reservation {
 		row, ok, err := api.service.Reserve(t.Context(), maria.id, applications[n], fmt.Sprintf("robot-%d", n))
 		return reservation{row, ok, err}
 	}) {
@@ -109,7 +137,7 @@ func TestRepeatedKeyAuthorizesOnlyOnce(t *testing.T) {
 	maria, joao := api.robotReady(t, "maria", 10), api.robotReady(t, "joao", 10)
 	applied := maria.apply()
 	allowed, ids := 0, map[string]bool{}
-	for _, got := range together(10, func(int) reservation {
+	for _, got := range contest(t, api, 10, func(int) reservation {
 		row, ok, err := api.service.Reserve(t.Context(), maria.id, applied, "same")
 		return reservation{row, ok, err}
 	}) {
@@ -123,6 +151,9 @@ func TestRepeatedKeyAuthorizesOnlyOnce(t *testing.T) {
 	}
 	if allowed != 1 || len(ids) != 1 {
 		t.Errorf("%d calls were allowed, with %d contacts", allowed, len(ids))
+	}
+	if _, ok, err := api.service.Reserve(t.Context(), maria.id, strings.ToUpper(applied), "same"); ok || err != nil {
+		t.Errorf("the id in capitals = allowed %t, %v", ok, err)
 	}
 	if _, ok, err := api.service.Reserve(t.Context(), maria.id, maria.apply(), "same"); ok || !errors.Is(err, contact.ErrKeyReused) {
 		t.Errorf("the key in another application = allowed %t, %v", ok, err)
