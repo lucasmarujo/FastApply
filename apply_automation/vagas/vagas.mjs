@@ -786,7 +786,7 @@ async function buscar(dias, { limite = 200, comFontes = true } = {}) {
   const cargos = lerCargos(DIR)
   const cidades = lerCidades(DIR)
   const { empresas = [] } = ler('empresas.json', {})
-  if (!empresas.length) throw new Error('empresas.json vazio: rode "node vagas.mjs empresas" antes')
+  if (!empresas.length) throw new Error('empresas.json vazio: rode "node --env-file-if-exists=.env vagas/vagas.mjs empresas" antes')
   const [respostas, plugaveis] = await Promise.all([
     emLotes(empresas, async ({ ats, slug }) => {
       try {

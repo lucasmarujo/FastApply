@@ -21,7 +21,7 @@ O uso de cada script está no cabeçalho dele. Na dúvida, leia o cabeçalho ant
 
 ## Primeiros passos
 
-Requisitos: Node 22+, [agent-browser](https://github.com/vercel-labs/agent-browser) com Chromium, [Tectonic](https://tectonic-typesetting.github.io/) e um agente de código no PATH (Claude Code por padrão).
+Requisitos: Node 22.9+, [agent-browser](https://github.com/vercel-labs/agent-browser) com Chromium, [Tectonic](https://tectonic-typesetting.github.io/) e um agente de código no PATH (Claude Code por padrão).
 
 ```sh
 cd apply_automation
@@ -34,10 +34,10 @@ npm run lint && npm run format:check && npm run typecheck
 Buscar vagas sem enviar nada (só leitura, sem login):
 
 ```sh
-node vagas/vagas.mjs empresas               # monta empresas.json (uma vez; ~5 min)
-node vagas/vagas.mjs buscar --dias 3 --limite 20
-node vagas/fontes/gupy.mjs buscar --dias 3 --limite 5
-node vagas/fontes/linkedin.mjs buscar --dias 3 --limite 5
+node --env-file-if-exists=.env vagas/vagas.mjs empresas # monta empresas.json (uma vez; ~5 min)
+node --env-file-if-exists=.env vagas/vagas.mjs buscar --dias 3 --limite 20
+node --env-file-if-exists=.env vagas/fontes/gupy.mjs buscar --dias 3 --limite 5
+node --env-file-if-exists=.env vagas/fontes/linkedin.mjs buscar --dias 3 --limite 5
 ```
 
 ## Dados e configuração
@@ -55,6 +55,8 @@ Tudo da pessoa fica em `dados/` (ignorado pelo git). Os caminhos vêm do `.env`.
 Modelos em `bloqueadas.exemplo.json`, `cargos.exemplo.json` e `cidades.exemplo.json`. A tabela do que dá para configurar está no README.
 
 ## Rotina
+
+Execute os comandos em `apply_automation/`. Os nomes curtos abaixo representam o caminho do script com a flag do `.env`: por exemplo, `vagas.mjs fila` vira `node --env-file-if-exists=.env vagas/vagas.mjs fila`. Use o mesmo prefixo com `vagas/candidatar.mjs`, `vagas/adiar.mjs` e `curriculo/camaleao.mjs`.
 
 1. **Empresas.** `vagas.mjs empresas` refaz a lista (Who is hiring do HN, YC, agregadores e `extras.json`). `vagas.mjs descobrir --buscas 12` acha empresas novas pela busca Exa (precisa do `mcporter`).
 2. **Buscar.** `vagas.mjs buscar --dias 30 > /tmp/vagas.json` traz as vagas novas que passam no filtro e grava a descrição de cada uma.

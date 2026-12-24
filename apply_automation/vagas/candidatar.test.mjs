@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { comandoUpload } from './fontes/comum.mjs'
 import {
   separarTelefone,
   acharVaga,
@@ -23,6 +24,17 @@ import {
   urlDoFormulario,
   validarRespostas,
 } from './candidatar.mjs'
+
+test('upload do ATS envia ao navegador o arquivo absoluto, com caminho relativo ou absoluto na resposta', (t) => {
+  const pasta = mkdtempSync('upload-teste-')
+  t.after(() => rmSync(pasta, { recursive: true, force: true }))
+  const pdf = join(pasta, 'Currículo teste.pdf')
+  writeFileSync(pdf, '%PDF-1.4 teste')
+  const absoluto = realpathSync.native(pdf)
+  for (const entrada of [pdf, absoluto]) {
+    assert.deepEqual(comandoUpload('#curriculo', entrada), ['upload', '#curriculo', absoluto])
+  }
+})
 
 test('identifica a vaga pelo id ou pela URL de cada ATS', () => {
   assert.deepEqual(identificar('ashby:mastra:531a3fe8-556f-4b83-bee7-20374f67f980'), {

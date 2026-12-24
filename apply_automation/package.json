@@ -5,7 +5,7 @@
   "description": "Core da candidatura automática: busca vagas nos ATS, LinkedIn e Gupy, adapta o currículo LaTeX à vaga e se candidata.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.9.0"
   },
   "scripts": {
     "lint": "biome lint --error-on-warnings .",
@@ -13,9 +13,9 @@
     "format:check": "biome format .",
     "typecheck": "tsc",
     "test": "node --test",
-    "buscar": "node vagas/vagas.mjs",
-    "candidatar": "node vagas/candidatar.mjs",
-    "camaleao": "node curriculo/camaleao.mjs"
+    "buscar": "node --env-file-if-exists=.env vagas/vagas.mjs",
+    "candidatar": "node --env-file-if-exists=.env vagas/candidatar.mjs",
+    "camaleao": "node --env-file-if-exists=.env curriculo/camaleao.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

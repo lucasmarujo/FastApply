@@ -18,6 +18,7 @@ import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   cargoConfigurado,
+  comandoUpload,
   empresaBloqueada,
   normalizarEmpresa,
   lerBloqueadas as lerBloqueadasComum,
@@ -861,15 +862,17 @@ export async function enviar(
       }
       // O daemon do nav às vezes devolve "os error 11" no upload (a resposta se perde, o comando pode ter rodado):
       // confere a seleção e, se não pegou, prepara de novo e tenta mais uma vez.
-      nav(['upload', '[data-sb-upload="1"]', curriculoPdf], { tempo: 90000, tolerante: true })
+      const upload = comandoUpload('[data-sb-upload="1"]', curriculoPdf)
+      const nomePdf = basename(upload[2])
+      nav(upload, { tempo: 90000, tolerante: true })
       await dormir(5000)
       let depois = avaliar(SCRIPT_PASSO) ?? {}
-      if (depois.curriculo?.selecionado !== basename(curriculoPdf) && avaliar(SCRIPT_PREPARAR_UPLOAD)?.input) {
-        nav(['upload', '[data-sb-upload="1"]', curriculoPdf], { tempo: 90000, tolerante: true })
+      if (depois.curriculo?.selecionado !== nomePdf && avaliar(SCRIPT_PREPARAR_UPLOAD)?.input) {
+        nav(upload, { tempo: 90000, tolerante: true })
         await dormir(5000)
         depois = avaliar(SCRIPT_PASSO) ?? {}
       }
-      if (depois.curriculo?.selecionado !== basename(curriculoPdf)) {
+      if (depois.curriculo?.selecionado !== nomePdf) {
         capturar('curriculo')
         await descartar()
         return fim(
@@ -884,7 +887,7 @@ export async function enviar(
         )
       }
       curriculoCarregado = true
-      preenchidos.push(`currículo: ${basename(curriculoPdf)}`)
+      preenchidos.push(`currículo: ${nomePdf}`)
       continue
     }
     // Campos do passo.

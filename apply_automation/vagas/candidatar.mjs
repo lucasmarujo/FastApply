@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { caminhos as caminhosCamaleao, idiomaDaVaga } from '../curriculo/camaleao.mjs'
-import { bloqueadaNoTexto, empresaBloqueada, lerBloqueadas, lerDescricao } from './fontes/comum.mjs'
+import { bloqueadaNoTexto, comandoUpload, empresaBloqueada, lerBloqueadas, lerDescricao } from './fontes/comum.mjs'
 import { carregarFontes } from './vagas.mjs'
 
 export const DIR = process.env.VAGAS_DIR || '/dados/vagas'
@@ -908,7 +908,7 @@ function lugarLever(busca, desejada) {
 }
 
 async function preencher(campo, valor) {
-  if (campo.tipo === 'file') return nav(['upload', campo.seletor, String(valor)])
+  if (campo.tipo === 'file') return nav(comandoUpload(campo.seletor, String(valor)))
   if (['text', 'email', 'tel', 'url', 'textarea'].includes(campo.tipo)) return preencherTexto(campo, valor)
   if (campo.tipo === 'select') {
     const opcao = escolherOpcao(campo.opcoes, valor) ?? String(valor)

@@ -97,7 +97,7 @@ A primeira versão fala com o recrutador **só por e-mail**. A mensagem no Linke
 | **API** | `backend/` | **Go** | Decidido |
 | **MCPs** | `backend/` 🟡 | **Go** | Decidido |
 | **Portal** | `frontend/` | React, TypeScript, Vite, Tailwind, Motion e Zustand | Em uso |
-| **Robô** | `apply_automation/` | Node.js 22+, agent-browser e Chromium | Em uso |
+| **Robô** | `apply_automation/` | Node.js 22.9+, agent-browser e Chromium | Em uso |
 | **Currículo** | `apply_automation/curriculo/` | LaTeX, Tectonic e um agente de IA | Em uso |
 | **Banco de dados** | `backend/` | PostgreSQL | Decidido |
 | **Contrato da API** | `backend/` | REST descrito em OpenAPI | Decidido |

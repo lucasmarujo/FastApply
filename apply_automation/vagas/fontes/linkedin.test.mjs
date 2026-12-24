@@ -1,9 +1,9 @@
 // Testes da fonte LinkedIn, sem rede e sem navegador: node --test fontes/linkedin.test.mjs
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 const PASTA = mkdtempSync(join(tmpdir(), 'linkedin-test-'))
 process.env.VAGAS_DIR = PASTA
@@ -450,11 +450,12 @@ test('enviar não envia às cegas se não conseguir ler a empresa antes do cliqu
 
 test('enviar seco preenche tudo, sobe o currículo e para antes do clique final', async () => {
   const falso = navFalso({ passos: passosFelizes() })
-  const saida = await li.enviar(VAGA, { curriculoPdf: PDF, perfil: PERFIL, seco: true, nav: falso.nav, dormir: semPausa })
+  const curriculoPdf = relative(process.cwd(), PDF)
+  const saida = await li.enviar(VAGA, { curriculoPdf, perfil: PERFIL, seco: true, nav: falso.nav, dormir: semPausa })
   assert.equal(saida.resultado, 'seco')
   assert.equal(clicouEnviar(falso.log), false)
   assert.ok(falso.log.some((a) => a[0] === 'fill' && a[1] === '#tel' && a[2] === '11912345678'))
-  assert.ok(falso.log.some((a) => a[0] === 'upload' && a[2] === PDF))
+  assert.ok(falso.log.some((a) => a[0] === 'upload' && a[2] === realpathSync.native(PDF)))
   assert.ok(saida.detalhes.preenchidos.some((p) => /currículo/.test(p)))
   assert.deepEqual(JSON.parse(readFileSync(join(PASTA, 'linkedin-envios.json'), 'utf8')), {})
 })

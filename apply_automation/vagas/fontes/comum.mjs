@@ -1,8 +1,13 @@
 // Helpers comuns às fontes de vagas (vagas.mjs, candidatar.mjs e fontes/*.mjs).
 // Regra do produto: nunca candidatar a uma empresa que a pessoa bloqueou (bloqueadas.json), em nenhuma fonte.
 // Nada fica fixo no código: a lista e os cargos vêm da pasta de dados de cada pessoa (VAGAS_DIR).
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
+
+// O navegador pode usar outro cwd. Resolva o arquivo no sistema de arquivos antes de enviar o comando.
+export function comandoUpload(seletor, arquivo) {
+  return ['upload', seletor, realpathSync.native(arquivo)]
+}
 
 // "Acme Tecnologia Ltda." → "acmetecnologialtda": minúsculas, sem acento, sem espaço, hífen ou pontuação.
 export function normalizarEmpresa(nome) {
