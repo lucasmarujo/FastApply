@@ -2,6 +2,8 @@
 
 ## Decisions
 
+Nos ADRs 0009–0025, `active` identifica a decisão registrada para o v1, sujeita à revisão formal do PR documental. As regras operacionais atuais continuam nas implementações e contratos vigentes até suas respectivas fatias de entrega.
+
 | ID | Decision | Rationale | Status | Date |
 | --- | --- | --- | --- | --- |
 | AD-001 | A conta do FastApply entra só pelo Discord, e só quem é membro do servidor da Acelera Dev | alinhamento do time que não estava registrado; contraria a proposta de e-mail e senha da #13. **Substituída pela ADR-0009 em 2026-12-24**; histórico preservado | superseded by ADR-0009 | 2026-12-14 |

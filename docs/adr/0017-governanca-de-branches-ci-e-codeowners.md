@@ -35,7 +35,7 @@ No estado auditado, as quatro workflows (`Backend`, `Portal`, `Robô` e `Reposit
 | Backend, criptografia, migrações e dados sensíveis | `@lucasmarujo`, `@AmrmDev`, `@willradoux` |
 | Frontend | `@willradoux` |
 
-7. Caminhos com CODEOWNERS exigem **2 aprovações**, sendo pelo menos 1 de um code owner. Mudanças comuns sem code owner exigem 1 aprovação e os checks verdes.
+7. Caminhos com CODEOWNERS exigem **2 aprovações**, sendo pelo menos 1 de um code owner. Mudanças comuns sem code owner exigem 1 aprovação e os checks verdes. CODEOWNERS não impõe a segunda aprovação por caminho; até a fatia de governança definir e ativar um controle obrigatório por caminho, a segunda aprovação é uma conferência manual do mantenedor.
 8. Os três handles já têm permissão de escrita confirmada no repositório, requisito para atuação como CODEOWNERS.
 9. A configuração acima é registrada nesta ADR; a criação efetiva do `.github/CODEOWNERS`, dos workflows e dos rulesets ocorre na fatia de governança da [ADR-0024](0024-sequencia-de-entrega-e-fatias-verticais.md), após autorização, e não neste pacote documental.
 

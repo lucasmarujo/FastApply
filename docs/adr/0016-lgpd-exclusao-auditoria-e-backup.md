@@ -43,7 +43,7 @@ A Issue #13 exige exportação e exclusão de conta no v1, além de retenção d
 14. A exclusão é imediata no banco primário.
 15. Existe um **livro mínimo de exclusões** com UUID da conta e instante da exclusão, sem nome/e-mail, mantido somente pela janela de 7 dias dos backups.
 16. O livro é mecanismo operacional separado da auditoria residual; o UUID nele **não é dado anônimo**, é identificador pseudônimo de acesso restrito ao processo de restauração.
-17. Um restore aplica a limpeza das contas presentes no livro antes de devolver o ambiente ao ar.
+17. O livro deve sobreviver à restauração de um snapshot anterior do banco. Um restore usa o livro vigente e aplica a limpeza antes de devolver o ambiente ao ar; se o livro estiver indisponível ou a limpeza falhar, o ambiente não é reaberto.
 18. O registro do livro é apagado após a expiração efetiva de todos os backups que poderiam restaurar aquela conta.
 
 ## Consequências

@@ -33,7 +33,7 @@ A Issue #13 exige um servidor MCP em Go com SDK oficial, binário separado em `b
     - `analisar_curriculo` — lê nota de ATS e gaps;
     - `adaptar_curriculo` — solicita a adaptação do currículo para uma vaga;
     - `enviar_candidatura` — solicita o envio da candidatura.
-11. `enviar_candidatura` exige confirmação explícita na conversa e só cria a tarefa se a conta estiver em modo automático ou a vaga já estiver aprovada.
+11. `enviar_candidatura` exige confirmação explícita da pessoa para a candidatura identificada. A API aplica a mesma elegibilidade por nota e aprovação do portal, conforme a [ADR-0023](0023-politica-de-notas-e-modo-automatico.md); ter o modo automático ligado não substitui essa verificação. O contrato deve ligar a confirmação à candidatura e à operação solicitada.
 12. O MCP não fura teto, pausa nem permissão de envio; a API continua sendo a autoridade que valida e autoriza.
 
 ## Consequências

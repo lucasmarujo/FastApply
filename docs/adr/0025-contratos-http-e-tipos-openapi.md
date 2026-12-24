@@ -16,7 +16,7 @@ A Issue #13 fixa parte das rotas do protocolo robô, mas ainda faltam os contrat
 1. O contrato HTTP é OpenAPI 3.1 em `backend/api/openapi.yaml`, fonte única do contrato, conforme o `AD-007`.
 2. Antes de qualquer card de cliente, robô ou MCP, o OpenAPI e a ADR correspondente definem todas as rotas, payloads, respostas, erros e códigos aplicáveis.
 3. Erros seguem RFC 9457 (`application/problem+json`) com `codigo` estável em português sem acento; campos podem ser adicionados de forma aditiva na v1.
-4. Mudanças na v1 são aditivas. Campos desconhecidos são ignorados; enums desconhecidos viram estado genérico no robô; payload de tarefa tem versão própria.
+4. Mudanças na v1 são aditivas. Clientes do novo protocolo toleram campos adicionais em respostas; enums desconhecidos viram estado genérico no robô. A validação de pedidos dos endpoints existentes não muda. Payload de tarefa tem versão própria.
 5. Testes do backend validam as respostas reais contra o OpenAPI.
 
 ### Rotas já fixadas pelo protocolo
@@ -27,7 +27,7 @@ A Issue #13 fixa parte das rotas do protocolo robô, mas ainda faltam os contrat
    - `PUT /v1/robo/tarefas/{id}/resultado`
    - `POST /v1/robo/tarefas/{id}/eventos`
    - `POST /v1/robo/candidaturas/{id}/permissao-envio`
-7. As rotas existentes `/v1/applications` e `/v1/interviews` são preservadas conforme a [ADR-0010](0010-nomes-rotas-compatibilidade-e-modelo-v1.md).
+7. As rotas existentes `/v1/applications` e `/v1/interviews` são preservadas conforme a [ADR-0010](0010-nomes-rotas-compatibilidade-e-modelo-v1.md). As rotas do robô listadas acima são exceções explícitas ao padrão de rotas em inglês do `AD-005`; não determinam nomes SQL.
 
 ### Rotas e contratos a fechar no mesmo artefato
 

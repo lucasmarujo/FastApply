@@ -72,7 +72,7 @@ Todo contato leva:
 - **Tom educado e formal:** saudação, texto curto, agradecimento e despedida. Sem gíria, sem emoji e sem cobrança.
 - **O currículo camaleão em PDF:** em anexo, o mesmo que foi feito para aquela vaga.
 
-**No modo automático**, o e-mail sai direto, sem a pessoa aprovar cada uma. O padrão de conta nova é revisar antes de enviar, e o modo automático exige aceite explícito. Em qualquer modo, o robô confere o texto antes de enviar; se algo estiver errado, ele não envia e registra o motivo. O envio sai da conta da própria pessoa pelo Gmail local, com OAuth de escopo mínimo `gmail.send`; o token fica somente na máquina dela.
+O contato exige candidatura confirmada, autorização da API e aceite próprio para e-mail, separado dos aceites de modo automático e automação por plataforma. Os aceites são revogáveis. Revisar antes de enviar é o padrão; no modo automático, atendidas essas condições, não é preciso aprovar cada e-mail. Em qualquer modo o robô confere o texto e bloqueia o envio se uma regra falhar. O Gmail local usa apenas o escopo `gmail.send`, com o token no cofre local.
 
 Regras do v1:
 
@@ -102,11 +102,13 @@ A primeira versão fala com o recrutador **só por e-mail**. A mensagem no Linke
 | **MCP** | `backend/` | **Go** | Decidido |
 | **Portal** | `frontend/` | React, TypeScript, Vite, Tailwind, Motion e Zustand | Em uso |
 | **Robô** | `apply_automation/` | Node.js 22+, agent-browser e Chromium | Em uso |
-| **Currículo** | `apply_automation/curriculo/` | LaTeX, Tectonic e agente local (Claude Code ou Codex) | Em uso |
-| **Mentor** | `backend/` | Groq principal, OpenRouter como fallback | Decidido |
+| **Currículo** | `apply_automation/curriculo/` | LaTeX, Tectonic e um agente de IA | Em uso |
 | **Banco de dados** | `backend/` | PostgreSQL | Decidido |
 | **Contrato da API** | `backend/` | REST descrito em OpenAPI 3.1 | Decidido |
 | **SDK do MCP** | `backend/` | SDK oficial de MCP para Go | Decidido |
+| **Mentor** | `backend/` | Groq principal, OpenRouter como fallback | Decidido |
+
+**Node.js no robô:** o requisito efetivo é o [`engines` do pacote](apply_automation/package.json). A integração do PR #92 eleva o mínimo para 22.9.0 pelo carregamento nativo do `.env`; este pacote documental não altera os executáveis.
 
 **Por que Go:** a API e o MCP usam a mesma stack e o mesmo contrato OpenAPI, viram executáveis simples de publicar e lidam bem com muitas tarefas ao mesmo tempo.
 
@@ -137,7 +139,7 @@ A regra que segura o desenho: **tudo passa pela API**. Portal e MCP não acessam
 
 A pessoa pode **exportar seus dados** e **apagar a conta**. Na exclusão, dados pessoais e credenciais são apagados, sessões, robôs e tokens MCP são revogados e tarefas pendentes são canceladas; a auditoria residual segue uma lista fechada de eventos anonimizados por 90 dias.
 
-O login nas plataformas (cookie ou token JWT) fica guardado **somente na máquina da pessoa**, em perfil de navegador local, e nunca sobe para a API. No servidor, os campos sensíveis exigidos pela Issue #13 usam **AES-256-GCM**, com chave fora do banco em chaveiro versionado por variável de ambiente e rotação que mantém a chave anterior para leitura.
+No desenho v1, sessões das plataformas e cache sensível são criptografados em repouso e ficam **somente na máquina da pessoa**; credenciais do Gmail ficam no cofre local. No servidor, os campos sensíveis exigidos pela Issue #13 usam **AES-256-GCM**, com chave fora do banco em chaveiro versionado por variável de ambiente e rotação que mantém a chave anterior para leitura.
 
 Regras decididas:
 
@@ -179,7 +181,7 @@ Ferramentas do v1:
 | `adaptar_curriculo` | Solicita a geração do currículo para uma vaga | Sim, cria tarefa |
 | `enviar_candidatura` | Solicita o envio da candidatura | **Sim, pede confirmação explícita** |
 
-Regras do MCP: cada pessoa só enxerga os próprios dados; o MCP respeita pausas, tetos e permissões da API. `enviar_candidatura` só cria a tarefa se a conta estiver em modo automático ou a vaga já estiver aprovada, e nunca fura o teto ou a permissão de envio.
+Regras do MCP: cada pessoa só enxerga os próprios dados. `enviar_candidatura` exige confirmação explícita para a vaga e aplica as mesmas regras de elegibilidade, aprovação, aceites, pausas, tetos e permissão de envio do portal.
 
 ## Squads
 
@@ -247,7 +249,7 @@ flowchart LR
 2. **Detalhe** até ela poder ir para Pronta.
 3. **Assuma:** coloque seu nome e mova para Em andamento. 🟡 Uma tarefa por pessoa de cada vez.
 4. **Faça e teste.** Rode os testes da pasta em que mexeu.
-5. **Entregue.** Abra um PR para `dev` ou `main`; não há push direto. O PR precisa de CI verde nas quatro workflows, 1 aprovação e nenhuma autoaprovação. Mudanças em contrato, segurança, protocolo, ADRs, CI, backend/criptografia/migrações/dados sensíveis e frontend exigem 2 aprovações, sendo pelo menos 1 de um code owner do caminho. Escreva `Closes #12` (com o número da issue) no commit ou no PR para ela fechar sozinha.
+5. **Entregue.** Abra um PR e respeite as verificações e revisões vigentes. A [ADR-0017](docs/adr/0017-governanca-de-branches-ci-e-codeowners.md) descreve a política-alvo de proteção de `dev` e `main`; este pacote não altera workflows ou rulesets. Referencie a issue no PR para `dev`. Reserve `Closes #12` para a entrega completa à branch padrão: em PR para `dev`, o GitHub não fecha a issue automaticamente.
 
 ### Modelo do card
 

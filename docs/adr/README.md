@@ -1,6 +1,6 @@
 # Decisões arquiteturais do FastApply
 
-Este diretório guarda as ADRs (Architecture Decision Records) do FastApply. Cada ADR registra o contexto, a decisão aprovada, as consequências e as ressalvas que precisam ser detalhadas no contrato ou na implementação.
+Este diretório guarda as ADRs (Architecture Decision Records) do FastApply. Os status dos ADRs 0009–0025 registram o resultado da rodada de decisões da Issue #13; não substituem a aprovação formal dos mantenedores no PR documental nem indicam que os contratos, controles ou políticas já foram implantados. A matriz abaixo registra a rastreabilidade disponível para Q1–Q20.
 
 As decisões já registradas em [`.specs/STATE.md`](../../.specs/STATE.md) usam a numeração `AD-001` a `AD-008`. Para não colidir com esses identificadores, as ADRs da Issue #13 começam em `ADR-0009`.
 

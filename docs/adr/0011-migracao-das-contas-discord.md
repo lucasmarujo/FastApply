@@ -18,7 +18,7 @@ Existem contas e dados de candidaturas/entrevistas criados sob o login Discord. 
    - comprovar posse daquela conta;
    - permitir o cadastro/verificação de e-mail e a definição de senha da conta própria.
 4. Concluída a migração, as sessões antigas são invalidadas e a pessoa passa a entrar com e-mail e senha.
-5. Ao fim dos 60 dias, os endpoints de login pelo Discord são removidos.
+5. Sessões da ponte só permitem concluir a migração. Ao fim dos 60 dias, os endpoints de login pelo Discord são removidos e sessões ou credenciais das contas não migradas deixam de autorizar operações. O plano de rollout deve preservar o canal para pedidos de exportação previsto na ADR-0016 sem reabrir o login legado.
 6. Contas que não migrarem ficam **inacessíveis por mais 90 dias**, sem receber novos dados, e depois seguem o procedimento de exclusão da [ADR-0016](0016-lgpd-exclusao-auditoria-e-backup.md).
 7. O Discord não volta a ser alternativa permanente de login; a ponte é finita e delimitada.
 

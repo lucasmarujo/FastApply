@@ -38,7 +38,7 @@ A Issue #13 descreve entidades em português (`conta`, `dispositivo_robo`, `vaga
 
 ### Candidaturas sem vaga
 
-5. `application.vaga_id` é anulável (nome do campo preservado conforme a Q6).
+5. `application.vaga_id` é anulável. `vaga_id` é a exceção explícita de nome de coluna SQL registrada na Q6; o nome no JSON seguirá o OpenAPI, sem renomear campos já publicados.
 6. `vaga_id` é obrigatório nas candidaturas originadas de vaga pelo robô ou pelo protocolo.
 7. Candidaturas manuais e legadas podem permanecer com `vaga_id` nulo.
 8. Não são fabricados identificadores externos falsos e não existe uma segunda tabela de funil para candidaturas sem vaga.
