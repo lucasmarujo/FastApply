@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/verificar-csp.mjs",
     "preview": "vite preview",
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",

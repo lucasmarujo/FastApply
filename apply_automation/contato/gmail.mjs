@@ -103,7 +103,11 @@ export async function obterAccessToken({ clientId, clientSecret, caminho = camin
     { client_id: clientId, client_secret: clientSecret, refresh_token: token.refreshToken, grant_type: 'refresh_token' },
     fetchImpl,
   )
-  const renovado = { refreshToken: dados.refresh_token ?? token.refreshToken, accessToken: dados.access_token, expiraEm: agora + (dados.expires_in ?? 3600) * 1000 }
+  const renovado = {
+    refreshToken: dados.refresh_token ?? token.refreshToken,
+    accessToken: dados.access_token,
+    expiraEm: agora + (dados.expires_in ?? 3600) * 1000,
+  }
   salvarToken(renovado, caminho)
   return renovado.accessToken
 }
@@ -135,7 +139,10 @@ export async function desconectar({ caminho = caminhoToken(), fetchImpl = fetch 
 // Pedido sem code nem error, tipo favicon, é ignorado sem fechar nada.
 export function esperarCodigo(estado, { timeoutMs = 5 * 60_000 } = {}) {
   let resolver, recusar
-  const codigoPromise = new Promise((resolve, reject) => { resolver = resolve; recusar = reject })
+  const codigoPromise = new Promise((resolve, reject) => {
+    resolver = resolve
+    recusar = reject
+  })
   const servidor = createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1')
     const codigo = url.searchParams.get('code')
@@ -157,7 +164,18 @@ export function esperarCodigo(estado, { timeoutMs = 5 * 60_000 } = {}) {
     servidor.close()
     recusar(new Error('Tempo esgotado esperando a autorização no navegador'))
   }, timeoutMs)
-  return new Promise((resolve) => servidor.listen(0, '127.0.0.1', () => resolve({ porta: servidor.address().port, codigoPromise })))
+  return new Promise((resolve, reject) => {
+    servidor.listen(0, '127.0.0.1', () => {
+      const endereco = servidor.address()
+      if (!endereco || typeof endereco === 'string') {
+        clearTimeout(tempoLimite)
+        servidor.close()
+        reject(new Error('Não foi possível obter a porta do servidor de autorização'))
+        return
+      }
+      resolve({ porta: endereco.port, codigoPromise })
+    })
+  })
 }
 
 async function conectar(env = process.env) {
@@ -183,8 +201,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (comando === 'status') console.log(carregarToken() ? 'Gmail conectado neste computador.' : 'Gmail não conectado. Rode: node contato/gmail.mjs conectar')
   else if (comando === 'desconectar')
     desconectar().then(({ revogado }) =>
-      console.log(revogado ? 'Gmail desconectado e token revogado.' : 'Não consegui revogar no Google, o acesso continua valendo. Remova o FastApply em myaccount.google.com/permissions e tente de novo.'),
+      console.log(
+        revogado
+          ? 'Gmail desconectado e token revogado.'
+          : 'Não consegui revogar no Google, o acesso continua valendo. Remova o FastApply em myaccount.google.com/permissions e tente de novo.',
+      ),
     )
-  else if (comando === 'conectar') conectar().catch((e) => { console.error(e.message); process.exit(1) })
+  else if (comando === 'conectar')
+    conectar().catch((e) => {
+      console.error(e.message)
+      process.exit(1)
+    })
   else console.log('Uso: node contato/gmail.mjs conectar | status | desconectar')
 }
