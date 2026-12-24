@@ -26,7 +26,7 @@ func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
-	a.cookies.clear(w, sessionCookie)
+	a.cookies.Clear(w, sessionCookie)
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -54,7 +54,7 @@ flowchart LR
 | **Contato com o recrutador** | E-mail sobre a vaga, com o currículo camaleão em PDF | Não começou |
 | **Portal** | Candidaturas, fila do robô, agenda, análises e nota de ATS | Protótipo com dados de exemplo |
 | **Mentor** | Gaps do currículo e o que estudar primeiro | Simulado, com respostas prontas |
-| **API** | Contas, dados e a ligação entre portal e robô | Login pelo Discord, candidaturas e entrevistas prontos. O portal ainda mostra dados de exemplo |
+| **API** | Contas, dados e a ligação entre portal e robô | Login pelo Discord, candidaturas, entrevistas e a agenda do FastApply no Google prontos. O portal ainda mostra dados de exemplo |
 | **MCP** | FastApply dentro de assistentes de IA | Não começou |
 
 > **ATS** é o sistema que as empresas usam para receber e filtrar currículos.

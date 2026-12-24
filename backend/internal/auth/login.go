@@ -37,7 +37,7 @@ func (r reason) counts() bool {
 
 func (a *Auth) start(w http.ResponseWriter, r *http.Request) {
 	state := rand.Text()
-	a.cookies.setState(w, state)
+	a.cookies.SetAttempt(w, stateCookie, state, state, stateLifetime)
 	http.Redirect(w, r, a.provider.AuthorizeURL(state), http.StatusFound)
 }
 
@@ -52,13 +52,13 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.attempts.succeed(a.origin(r))
-	a.cookies.set(w, sessionCookie, token, sessionLifetime)
+	a.cookies.Set(w, sessionCookie, token, sessionLifetime)
 	http.Redirect(w, r, a.portalURL(""), http.StatusFound)
 }
 
 func (a *Auth) login(w http.ResponseWriter, r *http.Request) (token string, failure reason) {
 	query := r.URL.Query()
-	if !a.cookies.takeState(w, r, query.Get("state")) {
+	if state := query.Get("state"); !a.cookies.TakeAttempt(w, r, stateCookie, state, state) {
 		return "", reasonInvalidRequest
 	}
 	if refusal := query.Get("error"); refusal != "" {
@@ -79,7 +79,7 @@ func (a *Auth) login(w http.ResponseWriter, r *http.Request) (token string, fail
 
 	ctx, cancel := context.WithTimeout(r.Context(), saveTimeout)
 	defer cancel()
-	previous, _ := a.cookies.get(r, sessionCookie)
+	previous, _ := a.cookies.Get(r, sessionCookie)
 	token, err = a.openSession(ctx, person, r.UserAgent(), previous)
 	if err != nil {
 		a.log.ErrorContext(r.Context(), "a sessão não foi criada", "erro", err.Error())

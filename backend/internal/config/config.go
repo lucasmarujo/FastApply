@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -27,7 +29,15 @@ const (
 	// VarInContainer lets the fake Discord listen on every address of a container,
 	// whose ports Docker Compose publishes only on 127.0.0.1.
 	VarInContainer = "API_EM_CONTAINER"
+
+	VarGoogleClientID     = "GOOGLE_CLIENT_ID"
+	VarGoogleClientSecret = "GOOGLE_CLIENT_SECRET"
+	VarGoogleKey          = "GOOGLE_CHAVE_CREDENCIAIS"
+	VarGoogleFake         = "GOOGLE_FALSO"
 )
+
+// googleKeySize is the AES-256 key that encrypts the Google credentials.
+const googleKeySize = 32
 
 const (
 	development = "desenvolvimento"
@@ -48,6 +58,7 @@ type Config struct {
 	ReadLimit  int
 	WriteLimit int
 	Discord    Discord
+	Google     Google
 }
 
 type Discord struct {
@@ -152,19 +163,34 @@ func Carregar(buscar func(string) (string, bool)) (Config, error) {
 		}
 		inContainer = on
 	}
-	if cfg.Discord.Fake {
+	cfg.Google = loadGoogle(buscar, reject)
+	// Each fake stands in for a real service on a developer's machine, and says what it would cost elsewhere.
+	fakes := []struct {
+		name string
+		on   bool
+		risk string
+	}{
+		{VarDiscordFake, cfg.Discord.Fake, "qualquer pessoa entra"},
+		{VarGoogleFake, cfg.Google.Fake, "as entrevistas não vão para o Google de verdade"},
+	}
+	for _, fake := range fakes {
+		if !fake.on {
+			continue
+		}
+		fakeVar := fake.name
 		if environment != development {
-			reject("a variável %s só vale com %s=%s: com ela, qualquer pessoa entra", VarDiscordFake, VarEnvironment, development)
+			reject("a variável %s só vale com %s=%s: com ela, %s", fakeVar, VarEnvironment, development, fake.risk)
 		}
 		if !IsLocalHost(listen) && (!inContainer || listen != "0.0.0.0") {
-			reject("com %s=true, a variável %s deve usar localhost ou 127.0.0.1", VarDiscordFake, VarEndereco)
+			reject("com %s=true, a variável %s deve usar localhost ou 127.0.0.1", fakeVar, VarEndereco)
 		}
 		for name, value := range map[string]*url.URL{VarPublicURL: cfg.PublicURL, VarPortalURL: cfg.PortalURL} {
 			if value != nil && !IsLocalHost(value.Hostname()) {
-				reject("com %s=true, a variável %s deve usar localhost ou 127.0.0.1", VarDiscordFake, name)
+				reject("com %s=true, a variável %s deve usar localhost ou 127.0.0.1", fakeVar, name)
 			}
 		}
-	} else {
+	}
+	if !cfg.Discord.Fake {
 		cfg.Discord.ClientID = obrigatoria(VarDiscordClientID)
 		cfg.Discord.ClientSecret = obrigatoria(VarDiscordClientSecret)
 		cfg.Discord.ServerID = obrigatoria(VarDiscordServerID)
@@ -173,6 +199,64 @@ func Carregar(buscar func(string) (string, bool)) (Config, error) {
 		}
 	}
 	return cfg, errors.Join(erros...)
+}
+
+// Google is optional: with none of its variables, the API runs without the calendar.
+type Google struct {
+	Enabled      bool
+	Fake         bool
+	ClientID     string
+	ClientSecret string
+	// Key encrypts the credentials stored in the database.
+	Key []byte
+}
+
+// fakeGoogleKey only protects the fake Google's credentials, which give access to nothing.
+var fakeGoogleKey = sha256.Sum256([]byte("fastapply: Google de mentira"))
+
+func loadGoogle(buscar func(string) (string, bool), reject func(string, ...any)) Google {
+	var google Google
+	if raw, _ := buscar(VarGoogleFake); raw != "" {
+		on, err := strconv.ParseBool(raw)
+		if err != nil {
+			reject("a variável %s deve ser true ou false", VarGoogleFake)
+		}
+		google.Fake = on
+	}
+	google.ClientID, _ = buscar(VarGoogleClientID)
+	google.ClientSecret, _ = buscar(VarGoogleClientSecret)
+	rawKey, _ := buscar(VarGoogleKey)
+	if rawKey != "" {
+		key, err := base64.StdEncoding.DecodeString(rawKey)
+		if err != nil || len(key) != googleKeySize {
+			reject("a variável %s deve ter %d bytes em base64, como a saída de `openssl rand -base64 32`", VarGoogleKey, googleKeySize)
+		}
+		google.Key = key
+	}
+	if google.Fake {
+		google.Enabled = true
+		if rawKey == "" {
+			google.Key = fakeGoogleKey[:]
+		}
+		return google
+	}
+	set := map[string]bool{VarGoogleClientID: google.ClientID != "", VarGoogleClientSecret: google.ClientSecret != "", VarGoogleKey: rawKey != ""}
+	count := 0
+	for _, on := range set {
+		if on {
+			count++
+		}
+	}
+	if count == 0 {
+		return google
+	}
+	for _, name := range []string{VarGoogleClientID, VarGoogleClientSecret, VarGoogleKey} {
+		if !set[name] {
+			reject("falta a variável %s: o Google Agenda precisa das três, ou de nenhuma", name)
+		}
+	}
+	google.Enabled = true
+	return google
 }
 
 // IsLocalHost reports whether the host only reaches this machine.

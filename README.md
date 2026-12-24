@@ -36,7 +36,7 @@ O FastApply cuida da parte repetitiva de procurar emprego. Ele acha vagas remota
 | [Perfil](https://fastapply-three.vercel.app/#perfil) | Currículo em LaTeX com nota de ATS na hora |
 
 > [!IMPORTANT]
-> O projeto está em construção. O portal é um protótipo com **dados de exemplo**: a API já guarda candidaturas e entrevistas, mas o portal ainda não usa. Ele também não conversa com o robô. Nele, o robô, o Google Agenda e o Mentor IA são simulados.
+> O projeto está em construção. O portal é um protótipo com **dados de exemplo**: a API já guarda candidaturas e entrevistas e as leva para o Google Agenda, mas o portal ainda não usa. Ele também não conversa com o robô. Nele, o robô, o Google Agenda e o Mentor IA são simulados.
 
 ## O que tem aqui
 
@@ -44,7 +44,7 @@ O FastApply cuida da parte repetitiva de procurar emprego. Ele acha vagas remota
 |---|---|---|---|
 | [`frontend/`](frontend) | Portal de acompanhamento | React, TypeScript, Vite, Tailwind | Protótipo |
 | [`apply_automation/`](apply_automation) | Robô que busca vagas, adapta o currículo e envia | Node.js, LaTeX | Funciona pela linha de comando |
-| [`backend/`](backend) | API e MCP do FastApply | Go | Login pelo Discord, candidaturas e entrevistas prontos. Falta ligar o portal a eles |
+| [`backend/`](backend) | API e MCP do FastApply | Go | Login pelo Discord, candidaturas, entrevistas e Google Agenda prontos. Falta ligar o portal a eles |
 
 A visão completa, com stacks, squads e roteiro, está em **[PRODUTO.md](PRODUTO.md)**.
 

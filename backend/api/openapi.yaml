@@ -9,6 +9,7 @@ tags:
   - name: Conta
   - name: Candidaturas
   - name: Entrevistas
+  - name: Google Agenda
   - name: Serviço
 paths:
   /healthz:
@@ -835,6 +836,244 @@ paths:
           $ref: '#/components/responses/ValidacaoFalhou'
         '500':
           $ref: '#/components/responses/ErroInterno'
+  /v1/google-calendar:
+    get:
+      tags: [Google Agenda]
+      operationId: verConexaoGoogle
+      summary: Mostra a conexão com o Google Agenda
+      description: |
+        O estado da agenda do FastApply na conta Google da pessoa. Nenhum campo traz a credencial.
+
+        | `estado` | O que significa |
+        | --- | --- |
+        | `indisponivel` | Esta cópia da API roda sem o Google configurado |
+        | `desconectada` | Nunca conectou, ou desconectou. Com `podeReligar`, religar não abre o Google |
+        | `conectada` | As entrevistas vão para a agenda FastApply |
+        | `reconectar` | O Google recusou o acesso. Só conectando de novo pelo Google |
+        | `agenda_apagada` | A agenda FastApply sumiu do Google. Nada é enviado até a pessoa sincronizar |
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: A conexão. Sem nenhuma, vem `desconectada`, com as preferências padrão.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexaoGoogle'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    patch:
+      tags: [Google Agenda]
+      operationId: ajustarConexaoGoogle
+      summary: Pausa o envio ou troca o lembrete
+      description: |
+        Mande um dos campos, ou os dois. Trocar o lembrete atualiza também os eventos que já estão no Google e ainda
+        não terminaram. Pausar mantém no Google o que já está lá; religar envia o que mudou na pausa.
+      security:
+        - sessao: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enviarEntrevistas:
+                  type: boolean
+                lembrete:
+                  type: integer
+                  enum: [10, 30, 60]
+            example:
+              lembrete: 60
+      responses:
+        '200':
+          description: A conexão com as preferências novas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexaoGoogle'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '409':
+          $ref: '#/components/responses/GoogleDesconectado'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          $ref: '#/components/responses/GoogleIndisponivel'
+  /v1/google-calendar/sync:
+    post:
+      tags: [Google Agenda]
+      operationId: sincronizarGoogle
+      summary: Sincroniza agora
+      description: |
+        Envia na hora o que falta, sem esperar a próxima tentativa depois de uma falha, e tenta de novo os eventos que o
+        Google recusou. Com a agenda apagada no Google (`agenda_apagada`), cria uma agenda nova com as entrevistas que não
+        terminaram.
+
+        Responde em até 10 s. O que não coube nesse tempo continua sozinho, com `sincronizando` verdadeiro e
+        `pendentes` maior que zero. Se o Google falhar, responde 200 com `googleComFalha` verdadeiro, e `sincronizadaEm`
+        continua com a hora anterior.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: A conexão depois desta sincronização.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexaoGoogle'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '409':
+          $ref: '#/components/responses/GoogleDesconectado'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          $ref: '#/components/responses/GoogleIndisponivel'
+  /v1/google-calendar/disconnect:
+    post:
+      tags: [Google Agenda]
+      operationId: desconectarGoogle
+      summary: Desconecta o Google Agenda
+      description: |
+        Para de enviar. Os eventos que já estão no Google ficam lá, e ainda avisam. O acesso continua guardado e a
+        permissão continua dada no Google, então religar não abre o Google: para remover o acesso, a pessoa o tira na
+        própria conta Google. Desconectar quem já está desconectado não muda nada.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: A conexão, `desconectada`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexaoGoogle'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          $ref: '#/components/responses/GoogleIndisponivel'
+  /v1/google-calendar/reconnect:
+    post:
+      tags: [Google Agenda]
+      operationId: religarGoogle
+      summary: Religa com o acesso guardado
+      description: |
+        Volta a `conectada` sem abrir o Google, na mesma agenda, e envia o que mudou enquanto estava desconectada. Se a
+        agenda foi apagada no Google nesse meio-tempo, cria outra. Só funciona com `podeReligar` verdadeiro; sem acesso
+        guardado, ou com o acesso recusado pelo Google, responde 409 e a pessoa conecta por `connect`.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: A conexão, `conectada`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexaoGoogle'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '409':
+          $ref: '#/components/responses/GoogleDesconectado'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          $ref: '#/components/responses/GoogleIndisponivel'
+  /v1/google-calendar/connect:
+    get:
+      tags: [Google Agenda]
+      operationId: conectarGoogle
+      summary: Começa a conexão com o Google Agenda
+      description: |
+        Abra como página, e não com `fetch`. Redireciona para o Google, que pede só a permissão de criar uma agenda
+        e cuidar dos eventos dela, e deixa escolher a conta. Sem sessão, ou com a API sem Google, volta ao portal
+        com `erro_google`, como em `/v1/google-calendar/callback`.
+      security:
+        - sessao: []
+      responses:
+        '302':
+          description: Vai para o Google e grava o cookie desta tentativa, que vale 10 minutos.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/google-calendar/callback:
+    get:
+      tags: [Google Agenda]
+      operationId: concluirConexaoGoogle
+      summary: Recebe a volta do Google
+      description: |
+        Quem chama é o Google. Com a permissão dada, guarda a credencial cifrada e volta ao portal com
+        `?google=conectada#integracoes`. As entrevistas que não terminaram começam a ir para a agenda em seguida.
+
+        Sem sucesso, volta com `?erro_google=<código>#integracoes`, e a conexão que existia continua como estava:
+
+        | Código | O que aconteceu |
+        | --- | --- |
+        | `sem_sessao` | A pessoa não está logada no FastApply |
+        | `pedido_invalido` | A conexão não começou neste navegador e nesta conta, ou passou de 10 minutos |
+        | `cancelada` | A pessoa cancelou no Google |
+        | `sem_permissao` | A pessoa entrou, mas desmarcou a permissão da agenda |
+        | `codigo_recusado` | O Google recusou o código |
+        | `google_indisponivel` | O Google não respondeu como esperado |
+        | `indisponivel` | Esta cópia da API roda sem o Google configurado |
+        | `erro_interno` | A API falhou |
+      parameters:
+        - name: state
+          in: query
+          description: Liga a volta à conexão que começou neste navegador.
+          schema:
+            type: string
+        - name: code
+          in: query
+          description: Código de uso único do Google.
+          schema:
+            type: string
+        - name: error
+          in: query
+          description: Vem no lugar do `code` quando o Google não autoriza.
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Volta ao portal, com `google=conectada` ou com `erro_google`.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
 components:
   parameters:
     Entrevista:
@@ -964,6 +1203,7 @@ components:
             - validacao_falhou
             - conflito
             - pedido_grande
+            - google_indisponivel
         campos:
           type: array
           description: Os campos errados, quando o erro é de algum campo.
@@ -1155,6 +1395,45 @@ components:
           type: boolean
         notas:
           type: string
+    ConexaoGoogle:
+      type: object
+      additionalProperties: false
+      required: [estado, enviarEntrevistas, lembrete, sincronizando, sincronizadaEm, pendentes, recusadas, googleComFalha, podeReligar]
+      properties:
+        estado:
+          type: string
+          enum: [indisponivel, desconectada, conectada, reconectar, agenda_apagada]
+        enviarEntrevistas:
+          type: boolean
+          description: Falso pausa o envio. Os eventos que já estão no Google ficam.
+        lembrete:
+          type: integer
+          enum: [10, 30, 60]
+          description: |
+            Quantos minutos antes o celular avisa. Quando esse aviso já passou, a entrevista ganha o maior entre 60, 30 e 10
+            que ainda cabe, ou um aviso na hora de começar.
+        sincronizando:
+          type: boolean
+          description: |
+            Há envio para o Google em andamento, ou prestes a começar porque algo mudou. Falso durante a espera depois
+            de uma falha, quando `googleComFalha` diz por quê.
+        sincronizadaEm:
+          description: Quando tudo o que havia foi confirmado pelo Google pela última vez. Nulo antes da primeira vez.
+          oneOf:
+            - $ref: '#/components/schemas/Momento'
+            - type: 'null'
+        pendentes:
+          type: integer
+          description: Quantas entrevistas ainda precisam ir, mudar ou sair do Google.
+        recusadas:
+          type: integer
+          description: Quantas o Google recusou. Voltam a ser tentadas quando a entrevista muda ou a pessoa sincroniza.
+        googleComFalha:
+          type: boolean
+          description: A última tentativa falhou por causa do Google, e a API vai tentar de novo sozinha.
+        podeReligar:
+          type: boolean
+          description: Há uma credencial guardada que serve, então religar não precisa abrir o Google.
     ListaCandidaturas:
       type: object
       additionalProperties: false
@@ -1348,6 +1627,32 @@ components:
             status: 404
             detail: Esta sessão não existe.
             codigo: nao_encontrado
+    GoogleDesconectado:
+      description: |
+        A conexão não permite isso agora: está desconectada, o Google recusou o acesso, não há acesso guardado ou o envio
+        está pausado. O `detail` diz qual. Nada mudou.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Conecte o Google Agenda antes.
+            codigo: conflito
+    GoogleIndisponivel:
+      description: Esta cópia da API roda sem o Google configurado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Service Unavailable
+            status: 503
+            detail: O Google Agenda não está configurado neste FastApply.
+            codigo: google_indisponivel
     ErroInterno:
       description: A API falhou.
       content:

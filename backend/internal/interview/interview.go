@@ -188,6 +188,10 @@ func (i *Interviews) save(ctx context.Context, accountID, key string, input newI
 		switch {
 		case err == nil:
 			created = true
+			// The Google calendar must show this interview; telling it here means the two are never out of step.
+			if err := q.MarkGoogleChange(ctx, accountID); err != nil {
+				return err
+			}
 		// The application was deleted after OwnsApplication found it.
 		case errors.As(err, &failure) && failure.Code == foreignKeyViolation && failure.ConstraintName == applicationKey:
 			return errUnknownApplication

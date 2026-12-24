@@ -45,6 +45,10 @@ func (i *Interviews) change(w http.ResponseWriter, r *http.Request, accountID st
 		if err != nil || !changed {
 			return err
 		}
+		// The Google calendar must show this change; telling it here means the two are never out of step.
+		if err := q.MarkGoogleChange(ctx, accountID); err != nil {
+			return err
+		}
 		row, err = find(ctx, q, id, accountID)
 		return err
 	})
