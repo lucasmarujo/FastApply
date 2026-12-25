@@ -67,6 +67,14 @@ describe('entrada no portal', () => {
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para falar com o servidor.')
   })
+  it('mantém a navegação visível enquanto Hoje carrega', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(conta)))
+    render(<App />)
+    expect(await screen.findByText('Carregando…')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
+    expect(await screen.findByText('Seu ritmo')).toBeInTheDocument()
+  })
+
   it('com sessão abre o portal com o nome de quem entrou', async () => {
     responder(200, conta)
     render(<App />)

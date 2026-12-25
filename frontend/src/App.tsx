@@ -1,24 +1,25 @@
 import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { sobDemanda } from './componentes/Carregamento'
 import { Avisos } from './componentes/Avisos'
 import { Barra } from './componentes/Barra'
 import { Modais } from './componentes/Modais'
 import { Topo } from './componentes/Topo'
 import { useRobo } from './estado/robo'
-import { type Rota, useRota } from './estado/rota'
+import { useRota } from './estado/rota'
 import { useSessao } from './estado/sessao'
 import Entrar from './telas/Entrar'
 
-const TELAS: Record<Rota, ReturnType<typeof lazy>> = {
-  hoje: lazy(() => import('./telas/Hoje')),
-  candidaturas: lazy(() => import('./telas/Candidaturas')),
-  fila: lazy(() => import('./telas/Fila')),
-  agenda: lazy(() => import('./telas/Agenda')),
-  analises: lazy(() => import('./telas/Analises')),
-  mentor: lazy(() => import('./telas/Mentor')),
-  integracoes: lazy(() => import('./telas/Integracoes')),
-  perfil: lazy(() => import('./telas/Perfil')),
+const TELAS = {
+  hoje: sobDemanda(() => import('./telas/Hoje')),
+  candidaturas: sobDemanda(() => import('./telas/Candidaturas')),
+  fila: sobDemanda(() => import('./telas/Fila')),
+  agenda: sobDemanda(() => import('./telas/Agenda')),
+  analises: sobDemanda(() => import('./telas/Analises')),
+  mentor: sobDemanda(() => import('./telas/Mentor')),
+  integracoes: sobDemanda(() => import('./telas/Integracoes')),
+  perfil: sobDemanda(() => import('./telas/Perfil')),
 }
 
 export function App() {
@@ -54,9 +55,7 @@ function Portal() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
                 >
-                  <Suspense fallback={null}>
-                    <Tela />
-                  </Suspense>
+                  <Tela dados={{}} />
                 </m.div>
               </AnimatePresence>
             </main>
