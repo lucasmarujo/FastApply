@@ -17,7 +17,9 @@ const CONVERSAS = 4
 const porcento = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 })
 
 export default function Hoje() {
-  const { candidaturas, entrevistas, fila } = useLoja()
+  const candidaturas = useLoja((s) => s.candidaturas)
+  const entrevistas = useLoja((s) => s.entrevistas)
+  const fila = useLoja((s) => s.fila)
   const enviadasHoje = useMemo(() => enviadasNoDia(candidaturas), [candidaturas])
   const ativas = useMemo(() => candidaturas.filter((c) => !c.arquivada && c.etapa !== 'recusada'), [candidaturas])
   const responderam = useMemo(() => {

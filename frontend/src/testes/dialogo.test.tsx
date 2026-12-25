@@ -40,11 +40,19 @@ beforeEach(() => {
 })
 
 describe('modais', () => {
+  it('permite fechar a nova candidatura enquanto o formulário carrega', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
+    expect(screen.getByRole('dialog', { name: 'Nova candidatura' })).toHaveTextContent('Carregando')
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('abre com o nome do título e fecha no Esc, devolvendo o foco', async () => {
     montar()
     const abrir = screen.getByRole('button', { name: 'Abrir' })
     await userEvent.click(abrir)
-    const dialogo = screen.getByRole('dialog', { name: 'Nova candidatura' })
+    const dialogo = await screen.findByRole('dialog', { name: 'Nova candidatura' })
     expect(dialogo).toHaveAttribute('open')
 
     fireEvent(dialogo, new Event('cancel', { cancelable: true }))
@@ -73,7 +81,7 @@ describe('modais', () => {
     montar()
     const { id, empresa } = loja.candidaturas[0]
     act(() => useTela.getState().abrir({ tipo: 'candidatura', id }))
-    expect(screen.getByRole('dialog', { name: empresa })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: empresa })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
