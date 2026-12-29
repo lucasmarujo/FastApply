@@ -1,5 +1,6 @@
 import { Animado } from '@/componentes/icones/Animado'
 import { PlusIcon } from '@/componentes/icones/plus'
+import { useLoja } from '@/estado/loja'
 import type { RotaDesktop } from '@/estado/rota'
 import { useTela } from '@/estado/tela'
 import { Busca } from './Busca'
@@ -21,6 +22,8 @@ const NOME: Record<RotaDesktop, string> = {
 /** Topo do painel do desktop: onde a pessoa está, o título da tela com o resumo, a busca e a nova candidatura. */
 export function Topo({ rota = 'hoje' }: { rota?: RotaDesktop }) {
   const abrir = useTela((s) => s.abrir)
+  const demonstracao = useLoja((s) => s.demonstracao)
+  const contaId = useLoja((s) => s.contaId)
   const { titulo, resumo, cor } = useCabecalho(rota)
   return (
     <header className="relative z-20 flex items-start gap-x-4 px-8 py-6">
@@ -45,15 +48,22 @@ export function Topo({ rota = 'hoje' }: { rota?: RotaDesktop }) {
               {parte}
             </span>
           ))}
-          <Chip tipo="contador" className="ml-1">
-            Dados de exemplo
-          </Chip>
+          {demonstracao && (
+            <Chip tipo="contador" className="ml-1">
+              Dados de exemplo
+            </Chip>
+          )}
         </p>
       </div>
 
       <div className="flex min-w-0 items-center justify-end gap-2.5 pt-2">
         <Busca />
-        <Botao onClick={(e) => abrir({ tipo: 'nova' }, e.currentTarget)}>
+        <Botao
+          disabled={!demonstracao && !contaId}
+          onClick={(e) => abrir({ tipo: 'nova' }, e.currentTarget)}
+          aria-label="Nova candidatura"
+          className="max-lg:w-11 max-lg:px-0"
+        >
           <Animado icone={PlusIcon} className="size-[18px]" />
           Nova candidatura
         </Botao>

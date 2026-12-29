@@ -2,6 +2,7 @@ import { Animado } from '@/componentes/icones/Animado'
 import { ArrowUpIcon } from '@/componentes/icones/arrow-up'
 import * as m from 'motion/react-m'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Indisponivel } from '@/componentes/Indisponivel'
 import { Botao } from '@/componentes/ui/Botao'
 import { PersonagemMentor } from '@/componentes/PersonagemMentor'
 import { Icone } from '@/componentes/ui/Icone'
@@ -46,6 +47,11 @@ export function useConversa() {
 }
 
 export default function Mentor() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <MentorDemo /> : <Indisponivel />
+}
+
+function MentorDemo() {
   const { recados, ats, total, texto, setTexto, pensando, perguntar, conversa } = useConversa()
   const campo = useRef<HTMLInputElement>(null)
   return (

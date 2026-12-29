@@ -49,6 +49,7 @@ const ABAS: Item[] = [
 
 /** Os números ao lado de cada tela. Integrações conta o que precisa de você: conta sem login ou robô desconectado. */
 function useContagens(): Partial<Record<Rota, { valor: number; alerta?: boolean }>> {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const candidaturas = useLoja((s) => s.candidaturas.length)
   const fila = useLoja((s) => s.fila.length)
   const entrevistas = useLoja((s) => s.entrevistas)
@@ -59,6 +60,7 @@ function useContagens(): Partial<Record<Rota, { valor: number; alerta?: boolean 
     return entrevistas.filter((e) => e.inicio >= agora).length
   }, [entrevistas])
   const problemas = Object.values(contas).filter((c) => !c.logada).length + (conectado ? 0 : 1)
+  if (!demonstracao) return {}
   return {
     candidaturas: { valor: candidaturas },
     fila: { valor: fila },
@@ -153,6 +155,7 @@ function Conta() {
 /** Lateral expandida (desktop) e barra de abas (mobile). */
 export function Barra({ rota }: { rota: Rota }) {
   const contagens = useContagens()
+  const demonstracao = useLoja((s) => s.demonstracao)
   const temAba = ABAS.some((aba) => aba.rota === rota)
   return (
     <>
@@ -196,7 +199,7 @@ export function Barra({ rota }: { rota: Rota }) {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-2 pt-6">
-          <Robo />
+          {demonstracao && <Robo />}
           <Conta />
         </div>
       </aside>

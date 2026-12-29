@@ -102,6 +102,7 @@ export function Busca() {
 }
 
 function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; origem(): HTMLElement | null }) {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const candidaturas = useLoja((s) => s.candidaturas)
   const abrir = useTela((s) => s.abrir)
   const achadas = useMemo(() => filtrar(candidaturas, { busca, etapa: 'todas', plataforma: 'todas' }).slice(0, MAXIMO), [candidaturas, busca])
@@ -109,7 +110,7 @@ function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; 
   const vazio = busca.trim() === ''
 
   const empresas = achadas.length > 0 && (
-    <Command.Group heading={vazio ? 'Últimas candidaturas' : 'Candidaturas'}>
+    <Command.Group heading={demonstracao ? (vazio ? 'Últimas candidaturas' : 'Candidaturas') : 'Candidaturas da página atual'}>
       {achadas.map((c) => (
         <Command.Item
           key={c.id}
@@ -131,7 +132,9 @@ function Resultados({ busca, fechar, origem }: { busca: string; fechar(): void; 
 
   return (
     <Command.List className="max-h-[min(460px,65dvh)] overflow-y-auto">
-      <Command.Empty className="py-10 text-center text-apagado">Nada com esse nome.</Command.Empty>
+      <Command.Empty className="py-10 text-center text-apagado">
+        {demonstracao ? 'Nada com esse nome.' : 'Sem resultados nesta página. Para buscar em todas, use o filtro em Candidaturas.'}
+      </Command.Empty>
       {telas.length > 0 && !vazio && (
         <Command.Group heading="Telas">
           {telas.map(([rota, nome]) => (

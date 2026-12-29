@@ -59,7 +59,7 @@ export const FAIXAS = [
 
 export function taxaPorAderencia(candidaturas: Candidatura[]) {
   return FAIXAS.map(({ label, de, ate }) => {
-    const daqui = candidaturas.filter((c) => c.aderencia >= de && c.aderencia <= ate)
+    const daqui = candidaturas.filter((c) => c.aderencia !== null && c.aderencia >= de && c.aderencia <= ate)
     return { label, value: parte(daqui.filter(avancou).length, daqui.length) }
   })
 }

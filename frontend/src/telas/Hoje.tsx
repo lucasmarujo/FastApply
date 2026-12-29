@@ -12,12 +12,20 @@ import { irPara } from '@/estado/rota'
 import { useTela } from '@/estado/tela'
 import { DIA } from '@/lib/datas'
 import { duracao, quando } from '@/lib/formato'
+import { CandidaturasReais } from './Candidaturas'
 
 const CONVERSAS = 4
 const porcento = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 })
 
 export default function Hoje() {
-  const { candidaturas, entrevistas, fila } = useLoja()
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <HojeDemo /> : <CandidaturasReais recentes />
+}
+
+function HojeDemo() {
+  const candidaturas = useLoja((s) => s.candidaturas)
+  const entrevistas = useLoja((s) => s.entrevistas)
+  const fila = useLoja((s) => s.fila)
   const enviadasHoje = useMemo(() => enviadasNoDia(candidaturas), [candidaturas])
   const ativas = useMemo(() => candidaturas.filter((c) => !c.arquivada && c.etapa !== 'recusada'), [candidaturas])
   const responderam = useMemo(() => {

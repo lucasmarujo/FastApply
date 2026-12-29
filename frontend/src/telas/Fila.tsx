@@ -2,6 +2,7 @@ import { AnimatePresence, useMotionValue, useTransform } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useState } from 'react'
 import { LogoEmpresa } from '@/componentes/Empresa'
+import { Indisponivel } from '@/componentes/Indisponivel'
 import { Pet } from '@/componentes/fluid/pet/Pet'
 import { Avatar } from '@/componentes/ui/Avatar'
 import { Painel } from '@/componentes/ui/Bloco'
@@ -124,6 +125,11 @@ export function Pendencias() {
 }
 
 export default function Fila() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <FilaDemo /> : <Indisponivel />
+}
+
+function FilaDemo() {
   const { fila, pendencias, enviarVaga, pularVaga } = useLoja()
   const roboAtivo = useRoboAtivo()
   const [destino, setDestino] = useState<Destino>('enviar')

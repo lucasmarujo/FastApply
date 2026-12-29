@@ -1,8 +1,9 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Animado } from '@/componentes/icones/Animado'
 import { SearchIcon } from '@/componentes/icones/search'
 import { Pagina } from '@/componentes/mobile/Pagina'
+import { Botao } from '@/componentes/ui/Botao'
 import { Chip } from '@/componentes/ui/Chip'
 import { FUNDO_DA_ETAPA, PONTO_DA_ETAPA } from '@/componentes/ui/Etapa'
 import { agruparPorEtapa } from '@/dominio/funil'
@@ -19,9 +20,19 @@ const ESPACO = 12
 
 /** Candidaturas no mobile (M02): a busca, as etapas e uma coluna só de cartões. */
 export default function Candidaturas() {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const candidaturas = useLoja((s) => s.candidaturas)
+  const { estado, total, totalPaginas } = useLoja((s) => s.listaCandidaturas)
+  const listar = useLoja((s) => s.listarCandidaturas)
+  const [pagina, setPagina] = useState(1)
   const entrevistas = useLoja((s) => s.entrevistas)
   const { etapa, filtrarEtapa } = useTela()
+  useEffect(() => {
+    if (!demonstracao) void listar({ pagina, limite: 20, etapa: etapa === 'todas' ? undefined : etapa })
+  }, [demonstracao, listar, pagina, etapa])
+  useEffect(() => {
+    if (estado === 'pronta' && pagina > Math.max(1, totalPaginas)) setPagina(Math.max(1, totalPaginas))
+  }, [estado, pagina, totalPaginas])
   const vivas = useMemo(() => candidaturas.filter((c) => !c.arquivada), [candidaturas])
   const grupos = useMemo(() => agruparPorEtapa(vivas), [vivas])
   const proxima = useMemo(() => {
@@ -37,7 +48,13 @@ export default function Candidaturas() {
   }, [vivas, grupos, etapa, proxima])
 
   return (
-    <Pagina titulo="Candidaturas" resumo={`${vivas.length} no total, ${vivas.length - grupos.recusada.length} ativas`}>
+    <Pagina
+      titulo="Candidaturas"
+      resumo={
+        demonstracao ? `${vivas.length} no total, ${vivas.length - grupos.recusada.length} ativas` : `${total} no resultado, ${vivas.length} nesta página`
+      }
+    >
+      {!demonstracao && <p className="text-texto-apagado texto-detalhe">Contagens das etapas nesta página</p>}
       <button
         type="button"
         onClick={(e) => {
@@ -61,7 +78,10 @@ export default function Candidaturas() {
               key={e}
               type="button"
               aria-pressed={ativa}
-              onClick={() => filtrarEtapa(ativa ? 'todas' : e)}
+              onClick={() => {
+                filtrarEtapa(ativa ? 'todas' : e)
+                setPagina(1)
+              }}
               className={cn(
                 'flex h-[34px] shrink-0 items-center gap-[7px] rounded-full whitespace-nowrap tabular-nums',
                 ativa ? 'bg-neutro-claro px-4 text-texto-sobre-cor texto-botao' : 'bg-superficie-elevada pr-3 pl-2.5 text-texto-principal texto-detalhe-forte',
@@ -74,13 +94,34 @@ export default function Candidaturas() {
         })}
       </div>
 
-      {mostradas.length === 0 ? (
-        <div className="mt-4 rounded-cartao bg-superficie-cartao p-10 text-center">
-          <p className="text-texto-principal titulo-card">Nada por aqui</p>
-          <p className="mt-1 text-texto-apagado texto-corpo">Nenhuma candidatura nesta etapa.</p>
+      {!demonstracao && (estado === 'inicial' || estado === 'carregando') && <p role="status">Carregando candidaturas…</p>}
+      {!demonstracao && estado === 'erro' && (
+        <div role="alert">
+          <p>Não foi possível carregar as candidaturas.</p>
+          <Botao onClick={() => void listar({ pagina, limite: 20, etapa: etapa === 'todas' ? undefined : etapa })}>Tentar de novo</Botao>
         </div>
-      ) : (
-        <Cartoes candidaturas={mostradas} proxima={proxima} />
+      )}
+      {(demonstracao || estado === 'pronta') &&
+        (mostradas.length === 0 ? (
+          <div className="mt-4 rounded-cartao bg-superficie-cartao p-10 text-center">
+            <p className="text-texto-principal titulo-card">Nada por aqui</p>
+            <p className="mt-1 text-texto-apagado texto-corpo">Nenhuma candidatura nesta etapa.</p>
+          </div>
+        ) : (
+          <Cartoes candidaturas={mostradas} proxima={proxima} />
+        ))}
+      {!demonstracao && estado === 'pronta' && totalPaginas > 1 && (
+        <nav aria-label="Paginação das candidaturas" className="mt-4 flex items-center justify-center gap-2">
+          <Botao tipo="fantasma" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+            Anterior
+          </Botao>
+          <span>
+            Página {pagina} de {totalPaginas}
+          </span>
+          <Botao tipo="fantasma" disabled={pagina >= totalPaginas} onClick={() => setPagina(pagina + 1)}>
+            Próxima
+          </Botao>
+        </nav>
       )}
     </Pagina>
   )
@@ -148,7 +189,7 @@ const Cartao = memo(function Cartao({ candidatura: c, entrevista }: { candidatur
       <b className="block w-full truncate texto-corpo-forte">{c.empresa}</b>
       <span className="block w-full truncate text-texto-sobre-cor-suave texto-legenda">{c.cargo}</span>
       <span className="mt-[9px] block text-texto-sobre-cor-suave tabular-nums texto-detalhe-medio">
-        {c.plataforma} · {c.aderencia}/10
+        {c.plataforma} · {c.aderencia === null ? 'Sem avaliação' : `${c.aderencia}/10`}
       </span>
       <span
         aria-hidden

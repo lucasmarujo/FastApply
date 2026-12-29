@@ -12,11 +12,26 @@ import { META_DO_DIA, useLoja } from '@/estado/loja'
 import { irPara } from '@/estado/rota'
 import { useTela } from '@/estado/tela'
 import { DIA } from '@/lib/datas'
+import { CandidaturasReais } from '../Candidaturas'
 
 const porcento = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 })
 
 /** Hoje no mobile (M01): o que o robô fez, os números do dia e o que precisa da pessoa. */
 export default function Hoje() {
+  const demonstracao = useLoja((s) => s.demonstracao)
+  return demonstracao ? <HojeDemo /> : <HojeReal />
+}
+
+function HojeReal() {
+  return (
+    <Pagina topo={<Topo />}>
+      <h1 className="mt-5 text-texto-principal titulo-destaque">Hoje</h1>
+      <CandidaturasReais recentes />
+    </Pagina>
+  )
+}
+
+function HojeDemo() {
   const candidaturas = useLoja((s) => s.candidaturas)
   const entrevistas = useLoja((s) => s.entrevistas)
   const pessoa = usePessoa()

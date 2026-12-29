@@ -23,7 +23,7 @@ export type Candidatura = {
   cargo: string
   plataforma: Plataforma
   etapa: Etapa
-  aderencia: number
+  aderencia: number | null
   salario: string | null
   palavras: string[]
   historico: Passo[]

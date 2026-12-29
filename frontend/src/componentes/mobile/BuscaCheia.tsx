@@ -37,10 +37,17 @@ export function BuscaCheia() {
 
 function Painel() {
   const candidaturas = useLoja((s) => s.candidaturas)
+  const demonstracao = useLoja((s) => s.demonstracao)
+  const listar = useLoja((s) => s.listarCandidaturas)
   const abrir = useTela((s) => s.abrir)
   const [busca, setBusca] = useState('')
   const [origem] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const termo = normalizar(busca.trim())
+  useEffect(() => {
+    if (demonstracao || !busca.trim()) return
+    const relogio = setTimeout(() => void listar({ busca: busca.trim(), pagina: 1, limite: 20 }), 300)
+    return () => clearTimeout(relogio)
+  }, [busca, demonstracao, listar])
   const achadas = useMemo(
     () => filtrar(candidaturas, { busca, etapa: 'todas', plataforma: 'todas' }).slice(0, termo === '' ? RECENTES : MAXIMO),
     [candidaturas, busca, termo],
@@ -103,7 +110,7 @@ function Painel() {
                   </span>
                   <span className="text-texto-principal tabular-nums texto-rotulo">
                     <span className="sr-only">Nota </span>
-                    {c.aderencia}/10
+                    {c.aderencia === null ? 'Sem avaliação' : `${c.aderencia}/10`}
                   </span>
                 </Command.Item>
               ))}

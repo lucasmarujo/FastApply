@@ -12,6 +12,8 @@ type Integracoes = {
   ultimoSinal: number
   contas: Contas
   google: Google
+  ativarDemonstracao(): void
+  reiniciar(): void
   conectarRobo(): void
   desconectarRobo(): void
   receberSinal(): void
@@ -24,15 +26,19 @@ type Integracoes = {
 }
 
 const GOOGLE_DESLIGADO: Google = { conectado: false, enviarEntrevistas: true, lerConvites: false, lembrete: '30', sincronizadoEm: null }
+const CONTAS_DESLIGADAS: Contas = { LinkedIn: { logada: false, teto: TETO_SEGURO }, Gupy: { logada: false, teto: TETO_SEGURO } }
+const CONTAS_DEMO: Contas = { LinkedIn: { logada: true, teto: TETO_SEGURO }, Gupy: { logada: false, teto: TETO_SEGURO } }
+const ESTADO_INICIAL = { roboConectado: false, ultimoSinal: 0, contas: CONTAS_DESLIGADAS, google: GOOGLE_DESLIGADO }
 const avisar = (texto: string) => useLoja.getState().avisar({ texto })
 
 export const useIntegracoes = create<Integracoes>((set) => ({
-  roboConectado: true,
-  ultimoSinal: Date.now(),
-  contas: { LinkedIn: { logada: true, teto: TETO_SEGURO }, Gupy: { logada: false, teto: TETO_SEGURO } },
-  google: GOOGLE_DESLIGADO,
+  ...ESTADO_INICIAL,
+
+  ativarDemonstracao: () => set({ roboConectado: true, ultimoSinal: Date.now(), contas: CONTAS_DEMO, google: GOOGLE_DESLIGADO }),
+  reiniciar: () => set({ ...ESTADO_INICIAL, contas: CONTAS_DESLIGADAS, google: GOOGLE_DESLIGADO }),
 
   conectarRobo() {
+    if (!useLoja.getState().demonstracao) return avisar('Ainda não disponível')
     set({ roboConectado: true, ultimoSinal: Date.now() })
     avisar('Robô conectado')
   },
@@ -48,6 +54,7 @@ export const useIntegracoes = create<Integracoes>((set) => ({
   mudarTeto: (conta, teto) => set(({ contas }) => ({ contas: { ...contas, [conta]: { ...contas[conta], teto: Math.min(TETO_SEGURO, Math.max(0, teto)) } } })),
 
   conectarGoogle() {
+    if (!useLoja.getState().demonstracao) return avisar('Ainda não disponível')
     set(({ google }) => ({ google: { ...google, conectado: true, sincronizadoEm: Date.now() } }))
     avisar('Google Agenda conectada')
   },
@@ -60,7 +67,8 @@ export const useIntegracoes = create<Integracoes>((set) => ({
 }))
 
 export const useRoboAtivo = () => {
+  const demonstracao = useLoja((s) => s.demonstracao)
   const conectado = useIntegracoes((s) => s.roboConectado)
   const ligado = useLoja((s) => s.roboLigado)
-  return conectado && ligado
+  return demonstracao && conectado && ligado
 }

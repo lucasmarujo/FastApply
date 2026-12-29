@@ -1,6 +1,7 @@
-import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'motion/react'
+import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
-import { type ComponentType, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ComponentType } from 'react'
 import { Avisos } from './componentes/Avisos'
 import { Barra } from './componentes/Barra'
 import { Carregamento } from './componentes/Carregamento'
@@ -8,6 +9,7 @@ import { Modais } from './componentes/Modais'
 import { TelaSobDemanda } from './componentes/TelaSobDemanda'
 import { BuscaCheia } from './componentes/mobile/BuscaCheia'
 import { Topo } from './componentes/Topo'
+import { useLoja } from './estado/loja'
 import { useBuscaAberta } from './estado/busca'
 import { useDesktop } from './estado/largura'
 import { useRobo } from './estado/robo'
@@ -16,6 +18,8 @@ import { useSessao } from './estado/sessao'
 import Entrar from './telas/Entrar'
 import { Carregando } from './telas/mobile/Carregando'
 import EntrarMobile from './telas/mobile/Entrar'
+
+const recursosMotion = () => import('./recursosMotion').then(({ default: recursos }) => recursos).catch(() => domAnimation)
 
 const TELAS: Record<RotaDesktop, string> = {
   hoje: './telas/Hoje.tsx',
@@ -57,7 +61,7 @@ const repetirTelas = import.meta.glob<ModuloTela>(
 /** O motion vale também para a barra de abas do carregamento. */
 export function App() {
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={recursosMotion} strict>
       <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 36 }}>
         <Conteudo />
       </MotionConfig>
@@ -67,12 +71,49 @@ export function App() {
 
 function Conteudo() {
   const situacao = useSessao((s) => s.situacao)
+  const contaId = useSessao((s) => s.conta?.id ?? null)
+  const demonstrando = useLoja((s) => s.demonstracao)
+  const [demoPronta, setDemoPronta] = useState(import.meta.env.VITE_DEMONSTRACAO !== 'true')
   const desktop = useDesktop()
   const rota = useRota()
   useEffect(() => {
+    if (import.meta.env.VITE_DEMONSTRACAO === 'true') {
+      let ativo = true
+      void import('./dados/exemplo').then(({ iniciarDemonstracao }) => {
+        if (!ativo) return
+        iniciarDemonstracao()
+        setDemoPronta(true)
+      })
+      return () => {
+        ativo = false
+      }
+    }
     void useSessao.getState().carregar()
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') void useSessao.getState().revalidar()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('focus', aoVoltar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('focus', aoVoltar)
+    }
   }, [])
-  if (situacao === 'dentro') return <Portal />
+
+  if (import.meta.env.VITE_DEMONSTRACAO === 'true') {
+    if (!demoPronta || !demonstrando) {
+      return (
+        <main className="grid h-full place-items-center bg-superficie-fundo">
+          <p role="status" className="text-texto-apagado texto-corpo">
+            Carregando...
+          </p>
+        </main>
+      )
+    }
+    return <Portal key="demonstracao" />
+  }
+
+  if (situacao === 'dentro') return <Portal key={contaId ?? 'conta'} />
   if (desktop) return situacao === 'carregando' ? <Carregamento sessao /> : <Entrar />
   if (situacao !== 'carregando') return <EntrarMobile />
   return (
