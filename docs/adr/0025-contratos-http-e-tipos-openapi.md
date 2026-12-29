@@ -29,9 +29,11 @@ A Issue #13 fixa parte das rotas do protocolo robô, mas ainda faltam os contrat
    - `POST /v1/robo/candidaturas/{id}/permissao-envio`
 7. As rotas existentes `/v1/applications` e `/v1/interviews` são preservadas conforme a [ADR-0010](0010-nomes-rotas-compatibilidade-e-modelo-v1.md). As rotas do robô listadas acima são exceções explícitas ao padrão de rotas em inglês do `AD-005`; não determinam nomes SQL.
 
+   Com o pareamento, em 2026-12-29, entraram na mesma família `POST /v1/robo/pareamento`, `POST /v1/robo/contatos` e `PUT /v1/robo/contatos/{id}/resultado`. As rotas da pessoa sobre os robôs dela seguem o padrão em inglês, em `/v1/robot-devices`.
+
 ### Rotas e contratos a fechar no mesmo artefato
 
-8. As rotas de conta/autenticação, verificação/recuperação, pareamento/dispositivos, LGPD, tokens MCP e Mentor ainda precisam ser especificadas no OpenAPI antes dos cards correspondentes.
+8. As rotas de LGPD, tokens MCP e Mentor ainda precisam ser especificadas no OpenAPI antes dos cards correspondentes.
 9. Os payloads JSON exatos dos cinco tipos de tarefa (`buscar_vagas`, `adaptar_curriculo`, `enviar_candidatura`, `contatar_recrutador`, `verificar_envio`) e os códigos de erro do protocolo também entram no OpenAPI.
 10. Este ADR não inventa caminhos ou campos que ainda não foram decididos; apenas registra a obrigação de fechá-los no contrato antes da implementação.
 

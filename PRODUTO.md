@@ -53,10 +53,10 @@ flowchart LR
 | **Busca** | Vagas do LinkedIn, da Gupy e de sites de carreira (Ashby, Greenhouse, Lever e outros) | Funciona na linha de comando |
 | **Currículo camaleão** | Um PDF por vaga, gerado do currículo em LaTeX e conferido contra os fatos | Funciona na linha de comando |
 | **Candidatura** | Formulário preenchido e enviado, sem envio repetido | Funciona na linha de comando, em parte das plataformas |
-| **Contato com o recrutador** | E-mail sobre a vaga, com o currículo camaleão em PDF, pela conta da própria pessoa | Autorização e registro na API prontos; integração com o robô depende da #13 e da #34 |
+| **Contato com o recrutador** | E-mail sobre a vaga, com o currículo camaleão em PDF, pela conta da própria pessoa | API pronta, com rotas para o robô pedir autorização e registrar o resultado; falta o robô usá-las no envio (#36 e #22) |
 | **Portal** | Candidaturas, fila do robô, agenda, análises, nota de ATS, configurações, tokens MCP e LGPD | Protótipo com dados de exemplo |
 | **Mentor** | Gaps do currículo e o que estudar primeiro | Simulado com respostas prontas; integração externa decidida para o v1 |
-| **API** | Contas, dados, fila, autorizações e ligação entre portal e robô | Login pelo Discord, candidaturas, entrevistas, agenda no Google e autorização de contato prontos. Conta própria proposta para o v1; portal ainda mostra dados de exemplo |
+| **API** | Contas, dados, fila, autorizações e ligação entre portal e robô | Login pelo Discord, candidaturas, entrevistas, agenda no Google, conexão do robô por código e autorização de contato prontos |
 | **MCP** | FastApply dentro de assistentes de IA | Não começou; desenho do v1 decidido |
 
 > **ATS** é o sistema que as empresas usam para receber e filtrar currículos.
@@ -129,13 +129,15 @@ flowchart TB
 
 **O robô roda na máquina da pessoa.** A API é a fonte de verdade de fila, estados, configurações e tetos; o robô é cliente do protocolo e só guarda localmente segredos, perfis de navegador, PDFs e cache temporário.
 
-Este é o desenho alvo. Hoje o portal e o robô ainda não conversam.
+Este é o desenho alvo. Hoje o robô já se conecta à conta com um código e avisa que está ligado. A fila de tarefas ainda não existe.
 
 A regra que segura o desenho: **tudo passa pela API**. Portal e MCP não acessam o banco direto. Assim, permissão e limite ficam num lugar só. As decisões completas de protocolo, fila, IA local e rubrica estão nas [ADRs](docs/adr/README.md).
 
 ### Login e segurança
 
-🟡 **A ADR-0009 propõe uma conta própria do FastApply**, usando e-mail e senha, sujeita à aprovação formal do mantenedor. A senha seria guardada apenas como hash **Argon2id**, o e-mail seria verificado por link e a recuperação de senha usaria o mesmo canal transacional. A proposta prevê sessão de **30 dias com renovação**, cookie `HttpOnly`, `Secure`, `SameSite=Lax` e proteção CSRF. A substituição do login pelo Discord e as janelas de migração de 60 e 90 dias da ADR-0011 ainda dependem da mesma aprovação. Até lá, o login vigente continua sendo pelo Discord.
+**O login do v1 é pelo Discord**, só para membros do servidor da Acelera Dev. A conta própria com e-mail e senha, da [ADR-0009](docs/adr/0009-conta-propria-e-substituicao-do-ad-001.md), foi adiada em 2026-12-29.
+
+**O robô entra com uma credencial só dele.** A pessoa gera no portal um código de 8 letras e números, que vale por 10 minutos e uma vez só. O robô troca o código pela credencial, e a pessoa pode desconectá-lo quando quiser.
 
 A pessoa pode **exportar seus dados** e **apagar a conta**. Na exclusão, dados pessoais e credenciais são apagados, sessões, robôs e tokens MCP são revogados e tarefas pendentes são canceladas; a auditoria residual segue uma lista fechada de eventos anonimizados por 90 dias.
 
@@ -318,7 +320,7 @@ Ordem decidida para o v1, sem datas. As dependências podem ser paralelizadas qu
 | Etapa | Entrega | Depende de |
 |---|---|---|
 | **1. Decisões** | ADRs da Issue #13, atualização de `PRODUTO.md` e `.specs/STATE.md` | — |
-| **2. Fundação** | Conta própria, sessão, criptografia, migrações e LGPD | 1 |
+| **2. Fundação** | Criptografia, migrações e LGPD, com o login pelo Discord | 1 |
 | **3. Contrato central** | OpenAPI do protocolo, modelo de tarefas, estados, autorização e idempotência | 1 e 2 |
 | **4. Integração vertical** | Robô + API + portal com fluxo real de uma candidatura; contato com recrutador converge para o protocolo único | 2 e 3 |
 | **5. IA local e rubrica** | Adaptadores, isolamento, avaliação e golden tests; ATS oficial no backend | 3 (integra-se a 4) |
@@ -341,7 +343,7 @@ Também vale olhar a taxa de resposta por plataforma, o tempo até a primeira re
 | **API e MCP** | Go; MCP usa SDK oficial e binário separado |
 | **Formato da API** | REST descrito em OpenAPI 3.1 |
 | **Banco de dados** | PostgreSQL; fila no próprio banco com `FOR UPDATE SKIP LOCKED` |
-| **Login no FastApply** | 🟡 Proposta de conta própria com e-mail + senha (Argon2id), sujeita à aprovação; hoje o login é pelo Discord |
+| **Login no FastApply** | Pelo Discord no v1, só para membros do servidor da Acelera Dev; conta própria com e-mail e senha adiada |
 | **Onde o robô roda** | Na máquina da pessoa, como cliente do protocolo; API é a fonte de verdade |
 | **Login das plataformas** | Cookie ou token JWT somente na máquina da pessoa |
 | **Contato com o recrutador** | E-mail pela conta da pessoa via Gmail local (`gmail.send`), só com endereço publicado e domínio coerente; um por candidatura, com revisão ou modo automático conforme configuração |

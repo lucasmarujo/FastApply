@@ -1,6 +1,6 @@
 # ADR-0011 — Migração das contas Discord
 
-- **Status:** Proposta — depende da aprovação formal da ADR-0009
+- **Status:** Adiada junto com a ADR-0009 — sem troca de login no v1, não há migração
 - **Data:** 2026-12-24
 - **Decisões relacionadas:** Q3, Q17
 - **Relacionada a:** [ADR-0009](0009-conta-propria-e-substituicao-do-ad-001.md), [ADR-0016](0016-lgpd-exclusao-auditoria-e-backup.md)

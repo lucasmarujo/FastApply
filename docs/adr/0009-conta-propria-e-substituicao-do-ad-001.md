@@ -1,9 +1,11 @@
 # ADR-0009 — Conta própria com e-mail e senha e substituição do AD-001
 
-- **Status:** Proposta — aguarda aprovação formal do mantenedor
+- **Status:** Adiada — em 2026-12-29 o mantenedor decidiu manter o login pelo Discord no v1
 - **Data:** 2026-12-24
 - **Decisões relacionadas:** Q1, Q3, Q17
 - **Substituiria:** `AD-001` (login exclusivamente pelo Discord), após aprovação
+
+> O `AD-001` continua valendo: só entra quem é membro do servidor da Acelera Dev. O texto abaixo fica como ponto de partida se a troca voltar à pauta. O robô e os dados pertencem à conta, e não ao Discord, então trocar o login depois não os afeta.
 
 ## Contexto
 

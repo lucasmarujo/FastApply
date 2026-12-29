@@ -43,9 +43,14 @@ A Issue #13 cobre conta e LGPD, protocolo do robô, IA local, Mentor, MCP e gove
 5. As dependências acima não impedem trabalho paralelo quando o contrato estiver fechado, mas bloqueiam o início de clientes/robô/MCP que dependam de rotas ou payloads ainda não definidos.
 6. Os PRs #85, #88 e #90 já integram a `dev`; o #87 permanece aberto e sua convergência segue a [ADR-0020](0020-prs-existentes-e-convergencia.md).
 
+### Mudanças de 2026-12-29
+
+7. O login do v1 continua pelo Discord ([ADR-0009](0009-conta-propria-e-substituicao-do-ad-001.md) adiada). A conta própria, a verificação de e-mail e a recuperação de senha saem da F1, e a F2 não espera por elas.
+8. O pareamento e a credencial do robô, da F2, e as rotas de contato com o recrutador, da F3, foram entregues. O restante de cada fatia segue em cards próprios, que substituem a Issue #13 como guarda-chuva.
+
 ## Consequências
 
-- A Issue #13 permanece aberta como guarda-chuva até a validação final da F7.
+- A Issue #13 fecha com as decisões registradas e o pareamento entregue. O que falta do v1 é acompanhado pelos cards das fatias.
 - Os cards devem ser abertos seguindo `docs/cards.md`, com critérios de aceite testáveis e dependências explícitas.
 - Nenhum código funcional foi implementado por esta ADR; ela apenas fixa a ordem e as dependências.
 

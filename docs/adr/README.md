@@ -8,9 +8,9 @@ As decisões já registradas em [`.specs/STATE.md`](../../.specs/STATE.md) usam 
 
 | ADR | Tema | Decisões cobertas |
 | --- | --- | --- |
-| [ADR-0009](0009-conta-propria-e-substituicao-do-ad-001.md) | Conta própria e substituição do AD-001 | Q1, base de Q3/Q17 |
+| [ADR-0009](0009-conta-propria-e-substituicao-do-ad-001.md) | Conta própria e substituição do AD-001 (adiada) | Q1, base de Q3/Q17 |
 | [ADR-0010](0010-nomes-rotas-compatibilidade-e-modelo-v1.md) | Nomes, rotas, compatibilidade e modelo v1 | Q2, Q6, backfill e `arquivada` |
-| [ADR-0011](0011-migracao-das-contas-discord.md) | Migração das contas Discord | Q3, Q17 |
+| [ADR-0011](0011-migracao-das-contas-discord.md) | Migração das contas Discord (adiada) | Q3, Q17 |
 | [ADR-0012](0012-robo-cliente-do-protocolo-e-api-fonte-de-verdade.md) | Robô cliente do protocolo e API como fonte de verdade | Q4 e invariantes do protocolo robô ↔ API |
 | [ADR-0013](0013-ciclo-de-vida-da-candidatura-e-envio-desconhecido.md) | Ciclo de vida da candidatura e envio desconhecido | Q5 |
 | [ADR-0014](0014-criptografia-de-campos-sensiveis-e-chaveiro.md) | Criptografia de campos sensíveis e chaveiro | Q7 |
@@ -30,9 +30,9 @@ As decisões já registradas em [`.specs/STATE.md`](../../.specs/STATE.md) usam 
 
 | Decisão | ADR principal | Observação |
 | --- | --- | --- |
-| Q1 | [ADR-0009](0009-conta-propria-e-substituicao-do-ad-001.md) | Propõe substituir o `AD-001`, sujeito à aprovação formal. |
+| Q1 | [ADR-0009](0009-conta-propria-e-substituicao-do-ad-001.md) | Adiada em 2026-12-29: o v1 mantém o `AD-001`, login pelo Discord. |
 | Q2 | [ADR-0010](0010-nomes-rotas-compatibilidade-e-modelo-v1.md) | Preserva rotas e tabelas atuais; novas entidades em inglês. |
-| Q3, Q17 | [ADR-0011](0011-migracao-das-contas-discord.md) | Ponte Discord finita, com prazos de 60 e 90 dias. |
+| Q3, Q17 | [ADR-0011](0011-migracao-das-contas-discord.md) | Adiada junto com a ADR-0009. |
 | Q4 | [ADR-0012](0012-robo-cliente-do-protocolo-e-api-fonte-de-verdade.md) | API é a fonte de verdade; robô é cliente. |
 | Q5 | [ADR-0013](0013-ciclo-de-vida-da-candidatura-e-envio-desconhecido.md) | Etapas aditivas e separação entre autorização, tentativa e resultado. |
 | Q6 | [ADR-0010](0010-nomes-rotas-compatibilidade-e-modelo-v1.md) | `vaga_id` anulável e sem backfill automático no v1. |
