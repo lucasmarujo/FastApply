@@ -1,4 +1,4 @@
-import { AnimatePresence, domMax, LazyMotion, MotionConfig } from 'motion/react'
+import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
@@ -18,6 +18,8 @@ import { useSessao } from './estado/sessao'
 import Entrar from './telas/Entrar'
 import { Carregando } from './telas/mobile/Carregando'
 import EntrarMobile from './telas/mobile/Entrar'
+
+const recursosMotion = () => import('./recursosMotion').then(({ default: recursos }) => recursos).catch(() => domAnimation)
 
 const TELAS: Record<RotaDesktop, string> = {
   hoje: './telas/Hoje.tsx',
@@ -59,7 +61,7 @@ const repetirTelas = import.meta.glob<ModuloTela>(
 /** O motion vale também para a barra de abas do carregamento. */
 export function App() {
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={recursosMotion} strict>
       <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 36 }}>
         <Conteudo />
       </MotionConfig>

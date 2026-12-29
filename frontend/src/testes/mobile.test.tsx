@@ -260,7 +260,7 @@ describe('detalhe, desconectar e carregando', () => {
     const c = useLoja.getState().candidaturas.find((x) => x.plataforma === 'LinkedIn' && !x.arquivada)
     if (!c) throw new Error('faltou exemplo do LinkedIn')
     act(() => useTela.getState().abrir({ tipo: 'candidatura', id: c.id }))
-    const link = screen.getByRole('link', { name: 'Buscar a vaga' })
+    const link = await screen.findByRole('link', { name: 'Buscar a vaga' }, ESPERA)
     const endereco = new URL(link.getAttribute('href') ?? '')
     expect(endereco.host).toBe('www.linkedin.com')
     expect(endereco.searchParams.get('keywords')).toBe(`${c.empresa} ${c.cargo}`)
@@ -277,7 +277,7 @@ describe('detalhe, desconectar e carregando', () => {
   it('a nova candidatura abre numa folha, pede os campos e adiciona', async () => {
     await abrir('candidaturas', 'Candidaturas')
     act(() => useTela.getState().abrir({ tipo: 'nova' }))
-    const folha = within(screen.getByRole('dialog', { name: 'Nova candidatura' }))
+    const folha = within(await screen.findByRole('dialog', { name: 'Nova candidatura' }, ESPERA))
     expect(folha.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
     await userEvent.click(folha.getByRole('button', { name: 'Adicionar' }))
     expect(folha.getByText('Escreva o cargo.')).toBeInTheDocument()
