@@ -4,6 +4,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -23,6 +24,7 @@ updates:
 
   - package-ecosystem: npm
     directory: /apply_automation
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -42,6 +44,7 @@ updates:
 
   - package-ecosystem: gomod
     directory: /backend
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -61,6 +64,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday

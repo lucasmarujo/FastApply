@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '@/api/cliente'
 import { FormularioNova } from '@/componentes/FormularioNova'
 import { BuscaCheia } from '@/componentes/mobile/BuscaCheia'
+import { Modais } from '@/componentes/Modais'
 import { iniciarDemonstracao } from '@/dados/exemplo'
 import type { Candidatura } from '@/dominio/tipos'
 import { useIntegracoes } from '@/estado/integracoes'
@@ -74,6 +75,12 @@ beforeAll(() => {
     disconnect() {}
   } as unknown as typeof ResizeObserver
   Element.prototype.scrollIntoView = () => {}
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
 })
 
 afterEach(() => {
@@ -300,6 +307,70 @@ describe('candidaturas da API', () => {
     await userEvent.click(screen.getByRole('button', { name: /Buscar:.*Empresa ou cargo/ }))
     await userEvent.type(await screen.findByPlaceholderText('Empresa, cargo ou tela'), 'Engenharia')
     await waitFor(() => expect(buscar.mock.calls.some(([url]) => String(url).includes('busca=Engenharia'))).toBe(true), { timeout: 1000 })
+  })
+
+  it('a busca mobile acha candidatura de outra página sem trocar a lista da tela', async () => {
+    entrar()
+    const longe = { ...real, id: 'app-longe', empresa: 'Empresa Distante' }
+    const buscar = vi.mocked(fetch).mockImplementation(async (url, opcoes) => {
+      if (opcoes?.method === 'PATCH')
+        return json(200, { ...longe, etapa: 'triagem', atualizadaEm: 20, historico: [...longe.historico, { etapa: 'triagem', em: 20 }] })
+      return String(url).includes('busca=') ? pagina([longe]) : pagina([real], 1, 21, 2)
+    })
+    montar(
+      <>
+        <CandidaturasMobile />
+        <BuscaCheia />
+        <Modais />
+      </>,
+    )
+    expect(await screen.findByText('21 no resultado, 1 nesta página')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Buscar:.*Empresa ou cargo/ }))
+    await userEvent.type(await screen.findByPlaceholderText('Empresa, cargo ou tela'), 'Distante')
+    await userEvent.click(await screen.findByRole('option', { name: /Empresa Distante/ }, { timeout: 2000 }))
+    await waitFor(() => expect(screen.queryByPlaceholderText('Empresa, cargo ou tela')).not.toBeInTheDocument())
+
+    expect(buscar.mock.calls.filter(([url]) => String(url).includes('busca='))).toHaveLength(1)
+    expect(useLoja.getState().candidaturas).toEqual([real])
+    expect(useLoja.getState().listaCandidaturas).toEqual({ estado: 'pronta', total: 21, totalPaginas: 2 })
+    expect(await screen.findByRole('heading', { name: 'Empresa Distante' })).toBeInTheDocument()
+
+    await act(async () => {
+      expect(await useLoja.getState().mover('app-longe', 'triagem')).toBe(true)
+    })
+    expect(useLoja.getState().encontradas[0].etapa).toBe('triagem')
+    expect(buscar.mock.calls.filter(([url]) => String(url).includes('busca='))).toHaveLength(1)
+  })
+
+  it('em conflito, relê a candidatura achada pela busca que está fora da lista', async () => {
+    entrar()
+    const longe = { ...real, id: 'app-longe' }
+    useLoja.setState({ encontradas: [longe] })
+    vi.mocked(fetch).mockImplementation(async (_url, opcoes) =>
+      opcoes?.method === 'PATCH' ? json(409, {}) : json(200, { ...longe, etapa: 'oferta', atualizadaEm: 30 }),
+    )
+    expect(await useLoja.getState().mover('app-longe', 'triagem')).toBe(false)
+    await waitFor(() => expect(useLoja.getState().encontradas[0]).toMatchObject({ etapa: 'oferta', atualizadaEm: 30 }))
+  })
+
+  it('avisa quando a busca falha, mantém a lista e descarta o resultado ao trocar de conta', async () => {
+    entrar()
+    useLoja.setState({ candidaturas: [real] })
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('rede'))
+    await useLoja.getState().buscarCandidaturas('Real', new AbortController().signal)
+    expect(useLoja.getState()).toMatchObject({ candidaturas: [real], aviso: { texto: 'Não foi possível buscar as candidaturas. Tente de novo.' } })
+
+    let responder = (_resposta: Response) => {}
+    vi.mocked(fetch).mockReturnValueOnce(
+      new Promise((resolve) => {
+        responder = resolve
+      }),
+    )
+    const busca = useLoja.getState().buscarCandidaturas('Real', new AbortController().signal)
+    useLoja.getState().definirConta('b')
+    responder(pagina([real]))
+    await busca
+    expect(useLoja.getState().encontradas).toEqual([])
   })
 
   it('repete a chave ao tentar o mesmo cadastro após erro e fecha só depois da resposta', async () => {
