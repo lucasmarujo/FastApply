@@ -12,6 +12,7 @@ Núcleo da candidatura automática do FastApply. Só o motor: sem LP, sem plataf
 | `vagas/fontes/comum.mjs`    | Normalização de empresa, bloqueio e leitura de descrições                                                                                                |
 | `vagas/candidatar.mjs`      | Lê o formulário da vaga, sugere respostas de `respostas.json`, valida e envia; trava contra envio duplicado; captcha assistido                           |
 | `vagas/adiar.mjs`           | Lista de vagas adiadas (captcha, pergunta aberta) com as respostas prontas                                                                               |
+| `conta/robo.mjs`            | Liga o robô à conta do FastApply com um código e pede à API a autorização para escrever a um recrutador                                                  |
 | `curriculo/camaleao.mjs`    | Currículo camaleão: reescreve o `.tex` base para a vaga com um agente, valida que nada foi inventado (contra `fatos.txt`) e compila o PDF com o Tectonic |
 | `navegador/`                | `nav`: agent-browser com perfil persistente do Chrome por serviço; `tela-*`: tela remota (noVNC) para login e captcha                                    |
 | `AGENTS.md`                 | Como trabalhar no robô: peças, comandos, rotina de busca e de candidatura e as regras do produto                                                         |
@@ -32,6 +33,19 @@ node --env-file-if-exists=.env vagas/candidatar.mjs envios
 Execute os comandos em `apply_automation/`. O `.env` é opcional; caminhos relativos de dados, PDFs e cache partem dessa pasta. Para o executável do Tectonic e o agente de currículo, use um nome no `PATH` ou um caminho absoluto. Variáveis já definidas no ambiente têm precedência. Os atalhos `npm run buscar`, `npm run candidatar` e `npm run camaleao` também carregam o arquivo; por exemplo, `npm run candidatar -- envios`.
 
 Dados do usuário em `dados/` (ignorado pelo git): `curriculos/base/*.tex`, `curriculos/fatos.txt`, `vagas/respostas.json`, `vagas/bloqueadas.json`, `vagas/cargos.json` e os perfis do navegador em `perfis/`.
+
+## Conectar à sua conta
+
+Com um código de conexão da sua conta do FastApply (ele vale por 10 minutos), rode:
+
+```sh
+node --env-file-if-exists=.env conta/robo.mjs conectar CODIGO "Notebook de casa"
+node --env-file-if-exists=.env conta/robo.mjs ligar
+```
+
+`ligar` avisa a cada 30 segundos que o robô está no ar, até você apertar `Ctrl+C`. `status` confere a conexão uma vez. A credencial fica só neste computador, em `dados/robo-credencial.json`: trate como uma senha. Para usar outra cópia da API, mude `FASTAPPLY_URL` no `.env` e conecte de novo.
+
+A tela do portal que gera o código ainda não existe. Para desenvolver, suba a API na sua máquina, entre, e gere o código em http://localhost:8080/docs, na rota `POST /v1/robot-devices/pairing-codes`.
 
 ## Sua configuração
 
