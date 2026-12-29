@@ -42,6 +42,15 @@ type ApplicationStage struct {
 	EnteredAt     time.Time
 }
 
+type BaseResume struct {
+	AccountID    string
+	Name         string
+	Role         string
+	SealedResume []byte
+	KeyID        string
+	UpdatedAt    time.Time
+}
+
 type GoogleCalendar struct {
 	ID        string
 	AccountID string

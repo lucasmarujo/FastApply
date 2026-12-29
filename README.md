@@ -83,7 +83,7 @@ O Windows não vem com `make`. Instale com `winget install ezwinports.make` (ou 
 
 O jeito mais rápido de começar. Sobe o portal, a API e o banco com um comando, sem instalar Node nem Go. Precisa só do [Docker Desktop](https://www.docker.com/products/docker-desktop/) no Windows e no macOS, ou do Docker Engine com o Compose 2.22 ou mais novo no Linux.
 
-Só na primeira vez, crie a configuração com `make setup` (ou `cp .env.example .env`). Depois, suba tudo:
+Só na primeira vez, crie a configuração com `make setup` (ou `cp .env.example .env`, preenchendo a `CHAVES_DADOS` com `dev:` e a saída de `openssl rand -base64 32`). Depois, suba tudo:
 
 ```sh
 make up

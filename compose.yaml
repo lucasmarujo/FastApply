@@ -31,6 +31,7 @@ services:
       API_URL_PUBLICA: http://localhost:${API_PORTA:-8080}
       PORTAL_URL: http://localhost:${PORTAL_PORTA:-5173}
       BANCO_URL: postgres://${BANCO_USUARIO:-fastapply}:${BANCO_SENHA:-fastapply}@database:5432/${BANCO_NOME:-fastapply}
+      CHAVES_DADOS: ${CHAVES_DADOS:-}
       DISCORD_FALSO: ${DISCORD_FALSO:-true}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
