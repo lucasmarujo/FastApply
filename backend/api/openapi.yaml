@@ -10,6 +10,7 @@ tags:
   - name: Candidaturas
   - name: Entrevistas
   - name: Contato com recrutadores
+  - name: Robô
   - name: Google Agenda
   - name: Serviço
 paths:
@@ -951,6 +952,282 @@ paths:
           $ref: '#/components/responses/MuitosPedidos'
         '500':
           $ref: '#/components/responses/ErroInterno'
+  /v1/robot-devices:
+    get:
+      tags: [Robô]
+      operationId: listarRobos
+      summary: Mostra os robôs conectados à conta
+      description: Do mais novo para o mais antigo, sem os que foram desconectados. A credencial nunca aparece aqui.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: Os robôs da própria conta.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Robo'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/robot-devices/pairing-codes:
+    post:
+      tags: [Robô]
+      operationId: gerarCodigoDoRobo
+      summary: Gera o código que conecta um robô
+      description: |
+        A pessoa digita o código no robô, no computador dela. Ele vale por 10 minutos e uma vez só. Gerar outro cancela
+        o anterior. A conta pode ter até 10 robôs.
+      security:
+        - sessao: []
+      responses:
+        '201':
+          description: O código. Só aparece nesta resposta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodigoDoRobo'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '409':
+          $ref: '#/components/responses/RobosDemais'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/robot-devices/{id}:
+    delete:
+      tags: [Robô]
+      operationId: desconectarRobo
+      summary: Desconecta um robô
+      description: |
+        A credencial dele para de valer na hora. O histórico de contatos fica. O id de um robô de outra conta recebe a
+        mesma resposta de um id que não existe.
+      security:
+        - sessao: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: O `id` que veio em `GET /v1/robot-devices`.
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Robô desconectado.
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '404':
+          $ref: '#/components/responses/RoboNaoEncontrado'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/robo/pareamento:
+    post:
+      tags: [Robô]
+      operationId: parearRobo
+      summary: Troca o código pela credencial do robô
+      description: |
+        É a única rota do robô sem credencial. Maiúsculas, espaços e hifens no código não importam. Se a resposta se
+        perder, gere outro código: o primeiro não vale mais.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo, nome]
+              properties:
+                codigo:
+                  type: string
+                  example: K7QMR2XD
+                nome:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: Como a pessoa reconhece este computador no portal, em uma linha.
+                  example: Notebook de casa
+      responses:
+        '201':
+          description: Robô conectado. A credencial só aparece nesta resposta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredencialDoRobo'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/CodigoRecusado'
+        '429':
+          $ref: '#/components/responses/MuitasTentativasOuPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/robo/pulso:
+    post:
+      tags: [Robô]
+      operationId: enviarPulso
+      summary: Avisa que o robô está ligado
+      description: |
+        Mande a cada 30 segundos. O portal mostra o robô como online enquanto o último pulso tem menos de 90 segundos.
+        Sobre o Gmail vai só se está conectado: o acesso, o endereço e as mensagens nunca saem do computador da pessoa.
+      security:
+        - robo: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versao, gmail_conectado]
+              properties:
+                versao:
+                  type: string
+                  maxLength: 40
+                  example: 0.1.0
+                gmail_conectado:
+                  type: boolean
+      responses:
+        '204':
+          description: Pulso recebido.
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/RoboNaoPareado'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/robo/contatos:
+    post:
+      tags: [Robô]
+      operationId: reservarContato
+      summary: Pede permissão para escrever a um recrutador
+      description: |
+        **Só envie o e-mail se a resposta for 201, com `autorizado` verdadeiro.** Use uma `Idempotency-Key` por
+        tentativa e guarde a chave antes de pedir. Repetir a chave devolve a mesma tentativa com `autorizado` falso,
+        porque o e-mail pode já ter saído.
+      security:
+        - robo: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Código único desta tentativa.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+            pattern: '^[!-~]+$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidatura_id]
+              properties:
+                candidatura_id:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Esta chave já foi usada nesta candidatura. Não envie.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContatoDoRobo'
+        '201':
+          description: Autorizado. Envie um e-mail e registre o resultado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContatoDoRobo'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/RoboNaoPareado'
+        '404':
+          $ref: '#/components/responses/CandidaturaNaoEncontrada'
+        '409':
+          $ref: '#/components/responses/ContatoNaoAutorizado'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/robo/contatos/{id}/resultado:
+    put:
+      tags: [Robô]
+      operationId: registrarResultadoDoContato
+      summary: Registra como o contato terminou
+      description: |
+        Só o robô que recebeu a autorização registra. Repetir o mesmo resultado não muda nada. Na dúvida, mande
+        `desconhecido`: ele nunca libera outro envio.
+      security:
+        - robo: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: O `id` que veio na autorização.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resultado]
+              properties:
+                resultado:
+                  type: string
+                  enum: [enviado, nao_enviado, falha_confirmada, desconhecido]
+      responses:
+        '200':
+          description: Resultado registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContatoDoRobo'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/RoboNaoPareado'
+        '404':
+          $ref: '#/components/responses/ContatoNaoEncontrado'
+        '409':
+          $ref: '#/components/responses/ResultadoJaRegistrado'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /v1/google-calendar:
     get:
       tags: [Google Agenda]
@@ -1222,6 +1499,10 @@ components:
       in: cookie
       name: __Host-fa_sessao
       description: Gravado pelo login, `HttpOnly`. Sem HTTPS, o nome é `fa_sessao`.
+    robo:
+      type: http
+      scheme: bearer
+      description: A credencial `fa_robo_...` que o robô recebeu ao ser conectado.
   headers:
     Retry-After:
       description: Segundos até poder tentar de novo.
@@ -1290,6 +1571,74 @@ components:
         atual:
           type: boolean
           description: Verdadeiro só na sessão que fez este pedido.
+    Robo:
+      type: object
+      additionalProperties: false
+      required: [id, nome, versao, gmail_conectado, online, pareado_em, visto_em]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+          example: Notebook de casa
+        versao:
+          type: string
+          description: Vem vazia até o primeiro pulso.
+        gmail_conectado:
+          type: boolean
+          description: O que o robô disse no último pulso.
+        online:
+          type: boolean
+          description: Verdadeiro quando o último pulso tem menos de 90 segundos.
+        pareado_em:
+          type: string
+          format: date-time
+        visto_em:
+          type: [string, 'null']
+          format: date-time
+          description: O último pulso. Vem nulo até o primeiro.
+    CodigoDoRobo:
+      type: object
+      additionalProperties: false
+      required: [codigo, expira_em]
+      properties:
+        codigo:
+          type: string
+          pattern: '^[A-Z2-7]{8}$'
+          example: K7QMR2XD
+        expira_em:
+          type: string
+          format: date-time
+    CredencialDoRobo:
+      type: object
+      additionalProperties: false
+      required: [id, credencial]
+      properties:
+        id:
+          type: string
+          format: uuid
+        credencial:
+          type: string
+          pattern: '^fa_robo_[A-Za-z0-9_-]{43}$'
+          description: Mande em `Authorization`, depois de `Bearer`. Guarde como uma senha.
+    ContatoDoRobo:
+      type: object
+      additionalProperties: false
+      required: [id, candidatura_id, situacao, autorizado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        candidatura_id:
+          type: string
+          format: uuid
+        situacao:
+          type: string
+          enum: [reservado, enviado, nao_enviado, falha_confirmada, desconhecido]
+        autorizado:
+          type: boolean
+          description: Verdadeiro só na resposta que deixa enviar.
     Problema:
       type: object
       description: Erro no formato da RFC 9457. Decida pelo `codigo`, porque os textos podem mudar.
@@ -1319,6 +1668,12 @@ components:
             - conflito
             - pedido_grande
             - google_indisponivel
+            - robo_nao_pareado
+            - codigo_recusado
+            - automacao_desligada
+            - sem_consentimento
+            - teto_diario
+            - contato_repetido
         campos:
           type: array
           description: Os campos errados, quando o erro é de algum campo.
@@ -1736,6 +2091,93 @@ components:
             status: 409
             detail: Esta entrevista mudou depois que você abriu. Recarregue para ver como ela está.
             codigo: conflito
+    RoboNaoPareado:
+      description: Sem credencial, ou com a credencial de um robô que foi desconectado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Este robô não está conectado a uma conta. Gere um código no portal e conecte de novo.
+            codigo: robo_nao_pareado
+    RoboNaoEncontrado:
+      description: Não existe, já foi desconectado, ou é de outra conta.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Este robô não existe.
+            codigo: nao_encontrado
+    RobosDemais:
+      description: A conta já tem 10 robôs.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: A conta já tem 10 robôs. Desconecte um para conectar outro.
+            codigo: conflito
+    CodigoRecusado:
+      description: O código está errado, venceu ou já foi usado (`codigo_recusado`), ou um campo está errado (`validacao_falhou`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Unprocessable Entity
+            status: 422
+            detail: Este código está errado, venceu ou já foi usado. Gere outro no portal.
+            codigo: codigo_recusado
+    ContatoNaoAutorizado:
+      description: |
+        Não envie. O `codigo` diz o motivo: `automacao_desligada`, `sem_consentimento`, `teto_diario`,
+        `contato_repetido` (a candidatura já tem um contato que saiu ou pode ter saído) ou `conflito` (a chave já foi
+        usada em outra candidatura).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: O limite de contatos de hoje foi atingido.
+            codigo: teto_diario
+    ContatoNaoEncontrado:
+      description: Não existe, ou a autorização é de outro robô.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Este contato não existe.
+            codigo: nao_encontrado
+    ResultadoJaRegistrado:
+      description: O contato já terminou com outro resultado, que não muda mais.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Este contato já tem outro resultado.
+            codigo: conflito
     SemSessao:
       description: Sem sessão, ou com sessão vencida ou encerrada.
       content:
@@ -1775,7 +2217,7 @@ components:
             codigo: muitos_pedidos
     MuitasTentativasOuPedidos:
       description: |
-        Dez logins recusados deste IP em 15 minutos (`muitas_tentativas`, bloqueia por 15 minutos),
+        Dez logins, ou dez códigos de robô, recusados deste IP em 15 minutos (`muitas_tentativas`, bloqueia por 15 minutos),
         ou pedidos demais deste IP no minuto (`muitos_pedidos`).
       headers:
         Retry-After:
@@ -1788,7 +2230,7 @@ components:
             type: about:blank
             title: Too Many Requests
             status: 429
-            detail: Muitas tentativas de login. Espere alguns minutos e tente de novo.
+            detail: Muitas tentativas. Espere alguns minutos e tente de novo.
             codigo: muitas_tentativas
     OrigemRecusada:
       description: O navegador fez o pedido a partir de outro site.

@@ -19,7 +19,7 @@ const (
 	blockDuration = 15 * time.Minute
 )
 
-// attempts counts failed logins per origin, in the memory of this process.
+// attempts counts failed logins or pairings per origin, in the memory of this process.
 type attempts struct {
 	now func() time.Time
 
@@ -92,11 +92,11 @@ func (f *failures) forget(now time.Time) {
 	f.times = f.times[expired:]
 }
 
-func (a *Auth) limitAttempts(next http.HandlerFunc) http.Handler {
+func (a *Auth) limitAttempts(counted *attempts, next http.HandlerFunc) http.Handler {
 	return noStore(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if wait := a.attempts.blockedFor(a.origin(r)); wait > 0 {
+		if wait := counted.blockedFor(a.origin(r)); wait > 0 {
 			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-			problem.Write(w, http.StatusTooManyRequests, problem.TooManyAttempts, "Muitas tentativas de login. Espere alguns minutos e tente de novo.")
+			problem.Write(w, http.StatusTooManyRequests, problem.TooManyAttempts, "Muitas tentativas. Espere alguns minutos e tente de novo.")
 			return
 		}
 		next(w, r)

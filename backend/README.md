@@ -51,10 +51,18 @@ Uma entrevista guarda o `inicio` como instante, em milissegundos, e o `fuso` em 
 
 ### Contato com recrutadores
 
-O robô ainda não tem rota: ela espera o pareamento da #13. Já funcionam as preferências (`/v1/recruiter-contacts/settings`) e o histórico (`/v1/recruiter-contacts`). A regra de envio está pronta em `internal/contact`, e a rota do robô só vai chamar duas funções:
+A pessoa cuida das preferências (`/v1/recruiter-contacts/settings`) e vê o histórico (`/v1/recruiter-contacts`). O robô, depois de [conectado](#conectar-um-robô), usa duas rotas:
 
-- `Reserve` autoriza um e-mail. Só envia quem recebe `allowed` verdadeiro. Repetir o código devolve a mesma tentativa, sem autorizar de novo, porque o e-mail pode já ter saído.
-- `Record` guarda o resultado, que não muda mais. Só `nao_enviado` e `falha_confirmada` liberam outra tentativa e devolvem a vaga do dia. `desconhecido` nunca libera.
+- `POST /v1/robo/contatos` pede autorização para um e-mail. Só envia quem recebe 201 com `autorizado` verdadeiro. Repetir a `Idempotency-Key` devolve a mesma tentativa, sem autorizar de novo, porque o e-mail pode já ter saído. Quando não pode, o `codigo` do erro diz o motivo: `automacao_desligada`, `sem_consentimento`, `teto_diario` ou `contato_repetido`.
+- `PUT /v1/robo/contatos/{id}/resultado` guarda o resultado, que não muda mais. Só o robô que pediu a autorização registra. Só `nao_enviado` e `falha_confirmada` liberam outra tentativa e devolvem a vaga do dia. `desconhecido` nunca libera.
+
+### Conectar um robô
+
+1. A pessoa, logada, gera um código em `POST /v1/robot-devices/pairing-codes`. Ele tem 8 letras e números, vale por 10 minutos e uma vez só. Gerar outro cancela o anterior.
+2. No computador dela, o robô troca o código por uma credencial `fa_robo_...` em `POST /v1/robo/pareamento`. A credencial só aparece nessa resposta.
+3. O robô manda a credencial em `Authorization: Bearer ...` nas outras rotas `/v1/robo/` e avisa que está ligado em `POST /v1/robo/pulso`, a cada 30 segundos. Sem pulso por 90 segundos, ele aparece desligado.
+
+`GET /v1/robot-devices` mostra os robôs da conta, e `DELETE /v1/robot-devices/{id}` desconecta um na hora. Cada conta pode ter até 10. O banco guarda só o hash do código e da credencial. A credencial não abre as rotas da pessoa, e a sessão da pessoa não abre as do robô.
 
 ### Entrar com o Discord de verdade
 
@@ -131,11 +139,11 @@ As três variáveis do Google de verdade vão juntas. Sem nenhuma delas e sem `G
 
 ### Bloqueio por tentativas
 
-Dez logins recusados do mesmo IP em 15 minutos bloqueiam novas tentativas dele por 15 minutos. Contam código recusado pelo Discord e pessoa fora da comunidade. Quem já está logado continua usando. A contagem fica na memória: reiniciar a API zera.
+Dez logins recusados do mesmo IP em 15 minutos bloqueiam novas tentativas dele por 15 minutos. Contam código recusado pelo Discord e pessoa fora da comunidade. Quem já está logado continua usando. Dez códigos de robô errados bloqueiam do mesmo jeito, só para conectar robôs. A contagem fica na memória: reiniciar a API zera.
 
 ### Limite de pedidos
 
-Cada conta pode fazer 120 leituras e 30 escritas por minuto, contadas em separado (veja `API_LIMITE_LEITURAS` e `API_LIMITE_ESCRITAS`). O login, que ainda não tem conta, conta pelo IP. Encerrar uma sessão conta por sessão, e sair não tem limite, para ninguém ficar preso na conta. Cookies de sessões que não existem contam pelo IP, com o mesmo número das leituras; depois disso, os pedidos com cookie desse IP são recusados sem consultar o banco. Quem passa do limite recebe `429` com o código `muitos_pedidos` e o `Retry-After` em segundos. Toda resposta limitada traz `RateLimit-Limit`, `RateLimit-Remaining` e `RateLimit-Reset`, para o portal saber quanto ainda cabe. O `/healthz` não tem limite.
+Cada conta pode fazer 120 leituras e 30 escritas por minuto, contadas em separado (veja `API_LIMITE_LEITURAS` e `API_LIMITE_ESCRITAS`). O login, que ainda não tem conta, conta pelo IP. Encerrar uma sessão conta por sessão, e sair não tem limite, para ninguém ficar preso na conta. Cada robô conta sozinho, com os mesmos números. Cookies de sessões e credenciais de robôs que não existem contam pelo IP, com o mesmo número das leituras; depois disso, os pedidos com cookie desse IP são recusados sem consultar o banco. Quem passa do limite recebe `429` com o código `muitos_pedidos` e o `Retry-After` em segundos. Toda resposta limitada traz `RateLimit-Limit`, `RateLimit-Remaining` e `RateLimit-Reset`, para o portal saber quanto ainda cabe. O `/healthz` não tem limite.
 
 A contagem também fica na memória de cada processo: com mais de uma cópia da API, cada uma conta a sua parte.
 
@@ -152,7 +160,7 @@ A contagem também fica na memória de cada processo: com mais de uma cópia da 
 | `cmd/api/` | O começo do programa: lê a configuração e liga as peças |
 | `internal/app/` | Monta as rotas a partir da configuração |
 | `internal/application/` | Candidaturas: criar, listar, mudar de etapa, anotar e arquivar |
-| `internal/auth/` | Login, sessões e a proteção das rotas |
+| `internal/auth/` | Login, sessões, robôs conectados e a proteção das rotas |
 | `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências e o envio em segundo plano |
 | `internal/cookie/` | Cookies da sessão e das tentativas de login e de conexão |
 | `internal/config/` | Leitura e conferência das variáveis de ambiente |

@@ -51,12 +51,13 @@ func (q *Queries) CountContactsSince(ctx context.Context, arg CountContactsSince
 const findContact = `-- name: FindContact :one
 SELECT id, application_id, status, reserved_at, updated_at
 FROM recruiter_contact
-WHERE id = $1 AND account_id = $2
+WHERE id = $1 AND account_id = $2 AND robot_device_id = $3
 `
 
 type FindContactParams struct {
-	ID        string
-	AccountID string
+	ID            string
+	AccountID     string
+	RobotDeviceID *string
 }
 
 type FindContactRow struct {
@@ -68,7 +69,7 @@ type FindContactRow struct {
 }
 
 func (q *Queries) FindContact(ctx context.Context, arg FindContactParams) (FindContactRow, error) {
-	row := q.db.QueryRow(ctx, findContact, arg.ID, arg.AccountID)
+	row := q.db.QueryRow(ctx, findContact, arg.ID, arg.AccountID, arg.RobotDeviceID)
 	var i FindContactRow
 	err := row.Scan(
 		&i.ID,
@@ -232,15 +233,16 @@ func (q *Queries) LockContactSettings(ctx context.Context, id string) (LockConta
 
 const recordContactResult = `-- name: RecordContactResult :one
 UPDATE recruiter_contact SET status = $1, updated_at = $2
-WHERE id = $3 AND account_id = $4 AND status = 'reservado'
+WHERE id = $3 AND account_id = $4 AND robot_device_id = $5 AND status = 'reservado'
 RETURNING id, application_id, status, reserved_at, updated_at
 `
 
 type RecordContactResultParams struct {
-	Status    string
-	UpdatedAt time.Time
-	ID        string
-	AccountID string
+	Status        string
+	UpdatedAt     time.Time
+	ID            string
+	AccountID     string
+	RobotDeviceID *string
 }
 
 type RecordContactResultRow struct {
@@ -251,14 +253,15 @@ type RecordContactResultRow struct {
 	UpdatedAt     time.Time
 }
 
-// Returns no row when the contact already has a result. The account is part of the condition, so nobody records on a
-// contact that is not theirs.
+// Returns no row when the contact already has a result. The account and the robot are part of the condition, so nobody
+// records on a contact that is not theirs.
 func (q *Queries) RecordContactResult(ctx context.Context, arg RecordContactResultParams) (RecordContactResultRow, error) {
 	row := q.db.QueryRow(ctx, recordContactResult,
 		arg.Status,
 		arg.UpdatedAt,
 		arg.ID,
 		arg.AccountID,
+		arg.RobotDeviceID,
 	)
 	var i RecordContactResultRow
 	err := row.Scan(
@@ -272,13 +275,14 @@ func (q *Queries) RecordContactResult(ctx context.Context, arg RecordContactResu
 }
 
 const reserveContact = `-- name: ReserveContact :one
-INSERT INTO recruiter_contact (account_id, application_id, idempotency_key, status, reserved_at, updated_at)
-VALUES ($1, $2, $3, 'reservado', $4, $4)
+INSERT INTO recruiter_contact (account_id, robot_device_id, application_id, idempotency_key, status, reserved_at, updated_at)
+VALUES ($1, $2, $3, $4, 'reservado', $5, $5)
 RETURNING id, application_id, status, reserved_at, updated_at
 `
 
 type ReserveContactParams struct {
 	AccountID      string
+	RobotDeviceID  *string
 	ApplicationID  string
 	IdempotencyKey string
 	ReservedAt     time.Time
@@ -295,6 +299,7 @@ type ReserveContactRow struct {
 func (q *Queries) ReserveContact(ctx context.Context, arg ReserveContactParams) (ReserveContactRow, error) {
 	row := q.db.QueryRow(ctx, reserveContact,
 		arg.AccountID,
+		arg.RobotDeviceID,
 		arg.ApplicationID,
 		arg.IdempotencyKey,
 		arg.ReservedAt,

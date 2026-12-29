@@ -72,7 +72,7 @@ func newAPI(t *testing.T) *testAPI {
 		handler: servidor.Novo(log, app.Routes(cfg, pool, log)...).Handler,
 		pool:    pool,
 		spec:    apitest.Load(t),
-		service: contact.New(pool, nil, log),
+		service: contact.New(pool, nil, nil, log),
 	}
 }
 
@@ -89,6 +89,8 @@ type person struct {
 	api     *testAPI
 	cookies []*http.Cookie
 	id      string
+	// robot is the id of the robot this person paired, and credential is what it sends.
+	robot, credential string
 }
 
 func (a *testAPI) login(t *testing.T, username string) *person {
@@ -106,7 +108,21 @@ func (a *testAPI) login(t *testing.T, username string) *person {
 	p.id = want[struct {
 		ID string `json:"id"`
 	}](t, p.do(http.MethodGet, "/v1/account", ""), http.StatusOK).ID
+	p.robot, p.credential = p.pair()
 	return p
+}
+
+// pair connects one more robot to the account.
+func (p *person) pair() (id, credential string) {
+	p.t.Helper()
+	code := want[struct {
+		Code string `json:"codigo"`
+	}](p.t, p.do(http.MethodPost, "/v1/robot-devices/pairing-codes", ""), http.StatusCreated).Code
+	paired := want[struct {
+		ID         string `json:"id"`
+		Credential string `json:"credencial"`
+	}](p.t, p.do(http.MethodPost, "/v1/robo/pareamento", `{"codigo":"`+code+`","nome":"Notebook"}`), http.StatusCreated)
+	return paired.ID, paired.Credential
 }
 
 // robotReady is a person whose robot may contact recruiters, up to limit a day.
@@ -159,7 +175,7 @@ func (p *person) apply() string {
 // reserve must be allowed, and returns the contact's id.
 func (p *person) reserve(applicationID string) string {
 	p.t.Helper()
-	row, allowed, err := p.api.service.Reserve(p.t.Context(), p.id, applicationID, newKey())
+	row, allowed, err := p.api.service.Reserve(p.t.Context(), p.id, p.robot, applicationID, newKey())
 	if err != nil || !allowed {
 		p.t.Fatalf("Reserve = allowed %t, %v", allowed, err)
 	}
@@ -169,14 +185,14 @@ func (p *person) reserve(applicationID string) string {
 // wantRefused checks that a new reservation gets this answer.
 func (p *person) wantRefused(applicationID string, reason error) {
 	p.t.Helper()
-	if _, allowed, err := p.api.service.Reserve(p.t.Context(), p.id, applicationID, newKey()); allowed || err != reason {
+	if _, allowed, err := p.api.service.Reserve(p.t.Context(), p.id, p.robot, applicationID, newKey()); allowed || err != reason {
 		p.t.Errorf("Reserve = allowed %t, %v; want refused with %v", allowed, err, reason)
 	}
 }
 
 func (p *person) record(contactID string, result contact.Result) {
 	p.t.Helper()
-	row, err := p.api.service.Record(p.t.Context(), p.id, contactID, result)
+	row, err := p.api.service.Record(p.t.Context(), p.id, p.robot, contactID, result)
 	if err != nil || row.Status != string(result) {
 		p.t.Fatalf("Record(%s) = %q, %v", result, row.Status, err)
 	}

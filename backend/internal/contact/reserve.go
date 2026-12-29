@@ -17,10 +17,10 @@ import (
 
 // Why a contact is not allowed, or its result not recorded.
 var (
-	ErrAutomationOff       = request.Refusal{Status: http.StatusConflict, Code: problem.Conflict, Detail: "O contato automático com recrutadores está desligado."}
-	ErrNoConsent           = request.Refusal{Status: http.StatusConflict, Code: problem.Conflict, Detail: "Falta o consentimento para escrever a recrutadores."}
-	ErrDailyLimit          = request.Refusal{Status: http.StatusConflict, Code: problem.Conflict, Detail: "O limite de contatos de hoje foi atingido."}
-	ErrAlreadyContacted    = request.Refusal{Status: http.StatusConflict, Code: problem.Conflict, Detail: "Esta candidatura já tem um contato enviado, em andamento ou de resultado desconhecido."}
+	ErrAutomationOff       = request.Refusal{Status: http.StatusConflict, Code: problem.AutomationOff, Detail: "O contato automático com recrutadores está desligado."}
+	ErrNoConsent           = request.Refusal{Status: http.StatusConflict, Code: problem.NoConsent, Detail: "Falta o consentimento para escrever a recrutadores."}
+	ErrDailyLimit          = request.Refusal{Status: http.StatusConflict, Code: problem.DailyLimit, Detail: "O limite de contatos de hoje foi atingido."}
+	ErrAlreadyContacted    = request.Refusal{Status: http.StatusConflict, Code: problem.AlreadyContacted, Detail: "Esta candidatura já tem um contato enviado, em andamento ou de resultado desconhecido."}
 	ErrKeyReused           = request.Refusal{Status: http.StatusConflict, Code: problem.Conflict, Detail: "Este código de envio já foi usado em outra candidatura."}
 	ErrApplicationNotFound = request.Refusal{Status: http.StatusNotFound, Code: problem.NotFound, Detail: "Esta candidatura não existe."}
 	ErrNotFound            = request.Refusal{Status: http.StatusNotFound, Code: problem.NotFound, Detail: "Este contato não existe."}
@@ -41,7 +41,7 @@ const (
 // Reserve lets one e-mail out for this application. Only the call that gets allowed as true may send it.
 // Repeating a key returns the first attempt with allowed false, because its e-mail may already have left: a robot sure
 // that it sent nothing records NotSent and reserves again with a new key.
-func (c *Contacts) Reserve(ctx context.Context, accountID, applicationID, key string) (row queries.FindContactRow, allowed bool, err error) {
+func (c *Contacts) Reserve(ctx context.Context, accountID, robotID, applicationID, key string) (row queries.FindContactRow, allowed bool, err error) {
 	if !request.IsUUID(applicationID) {
 		return row, false, ErrApplicationNotFound
 	}
@@ -98,7 +98,7 @@ func (c *Contacts) Reserve(ctx context.Context, accountID, applicationID, key st
 			return ErrDailyLimit
 		}
 		created, err := q.ReserveContact(ctx, queries.ReserveContactParams{
-			AccountID: accountID, ApplicationID: applicationID, IdempotencyKey: key, ReservedAt: now,
+			AccountID: accountID, RobotDeviceID: &robotID, ApplicationID: applicationID, IdempotencyKey: key, ReservedAt: now,
 		})
 		row, allowed = queries.FindContactRow(created), true
 		return err
@@ -109,8 +109,8 @@ func (c *Contacts) Reserve(ctx context.Context, accountID, applicationID, key st
 	return row, allowed, nil
 }
 
-// Record saves how a reserved contact ended. Repeating the same result changes nothing.
-func (c *Contacts) Record(ctx context.Context, accountID, contactID string, result Result) (queries.FindContactRow, error) {
+// Record saves how a contact ended, and only for the robot that reserved it. Repeating the same result changes nothing.
+func (c *Contacts) Record(ctx context.Context, accountID, robotID, contactID string, result Result) (queries.FindContactRow, error) {
 	switch result {
 	case Sent, NotSent, Failed, Unknown:
 	default:
@@ -120,12 +120,12 @@ func (c *Contacts) Record(ctx context.Context, accountID, contactID string, resu
 		return queries.FindContactRow{}, ErrNotFound
 	}
 	recorded, err := c.queries.RecordContactResult(ctx, queries.RecordContactResultParams{
-		ID: contactID, AccountID: accountID, Status: string(result), UpdatedAt: request.Now(),
+		ID: contactID, AccountID: accountID, RobotDeviceID: &robotID, Status: string(result), UpdatedAt: request.Now(),
 	})
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return queries.FindContactRow(recorded), err
 	}
-	row, err := c.queries.FindContact(ctx, queries.FindContactParams{ID: contactID, AccountID: accountID})
+	row, err := c.queries.FindContact(ctx, queries.FindContactParams{ID: contactID, AccountID: accountID, RobotDeviceID: &robotID})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return queries.FindContactRow{}, ErrNotFound

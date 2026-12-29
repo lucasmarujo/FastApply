@@ -23,23 +23,28 @@ const (
 // Guard only lets a request through with a live session, and says whose it is.
 type Guard func(next func(w http.ResponseWriter, r *http.Request, accountID string)) http.Handler
 
+// RobotGuard only lets a request through with the credential of a paired robot, and says which one and whose it is.
+type RobotGuard func(next func(w http.ResponseWriter, r *http.Request, accountID, robotID string)) http.Handler
+
 type Contacts struct {
-	pool    *pgxpool.Pool
-	queries *queries.Queries
-	guard   Guard
-	log     *slog.Logger
+	pool       *pgxpool.Pool
+	queries    *queries.Queries
+	guard      Guard
+	robotGuard RobotGuard
+	log        *slog.Logger
 }
 
-func New(pool *pgxpool.Pool, guard Guard, log *slog.Logger) *Contacts {
-	return &Contacts{pool: pool, queries: queries.New(pool), guard: guard, log: log}
+func New(pool *pgxpool.Pool, guard Guard, robotGuard RobotGuard, log *slog.Logger) *Contacts {
+	return &Contacts{pool: pool, queries: queries.New(pool), guard: guard, robotGuard: robotGuard, log: log}
 }
 
-// Routes are only the person's. The robot's wait for its pairing, and will call Reserve and Record.
 func (c *Contacts) Routes() []servidor.Route {
 	return []servidor.Route{
 		{Pattern: "GET " + path, Handler: c.guard(c.list)},
 		{Pattern: "GET " + path + "/settings", Handler: c.guard(c.showSettings)},
 		{Pattern: "PATCH " + path + "/settings", Handler: c.guard(c.changeSettings)},
+		{Pattern: "POST " + robotPath, Handler: c.robotGuard(c.reserve)},
+		{Pattern: "PUT " + robotPath + "/{id}/resultado", Handler: c.robotGuard(c.record)},
 	}
 }
 

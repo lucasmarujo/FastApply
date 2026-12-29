@@ -92,7 +92,7 @@ func TestOneApplicationLetsOneContactOut(t *testing.T) {
 	applied := maria.apply()
 	allowed := 0
 	for _, got := range contest(t, api, 20, func(n int) reservation {
-		row, ok, err := api.service.Reserve(t.Context(), maria.id, applied, fmt.Sprintf("robot-%d", n))
+		row, ok, err := api.service.Reserve(t.Context(), maria.id, maria.robot, applied, fmt.Sprintf("robot-%d", n))
 		return reservation{row, ok, err}
 	}) {
 		switch {
@@ -117,7 +117,7 @@ func TestApplicationsDisputeTheLastPlacesOfTheDay(t *testing.T) {
 	}
 	allowed := 0
 	for _, got := range contest(t, api, len(applications), func(n int) reservation {
-		row, ok, err := api.service.Reserve(t.Context(), maria.id, applications[n], fmt.Sprintf("robot-%d", n))
+		row, ok, err := api.service.Reserve(t.Context(), maria.id, maria.robot, applications[n], fmt.Sprintf("robot-%d", n))
 		return reservation{row, ok, err}
 	}) {
 		switch {
@@ -138,7 +138,7 @@ func TestRepeatedKeyAuthorizesOnlyOnce(t *testing.T) {
 	applied := maria.apply()
 	allowed, ids := 0, map[string]bool{}
 	for _, got := range contest(t, api, 10, func(int) reservation {
-		row, ok, err := api.service.Reserve(t.Context(), maria.id, applied, "same")
+		row, ok, err := api.service.Reserve(t.Context(), maria.id, maria.robot, applied, "same")
 		return reservation{row, ok, err}
 	}) {
 		if got.err != nil {
@@ -152,13 +152,13 @@ func TestRepeatedKeyAuthorizesOnlyOnce(t *testing.T) {
 	if allowed != 1 || len(ids) != 1 {
 		t.Errorf("%d calls were allowed, with %d contacts", allowed, len(ids))
 	}
-	if _, ok, err := api.service.Reserve(t.Context(), maria.id, strings.ToUpper(applied), "same"); ok || err != nil {
+	if _, ok, err := api.service.Reserve(t.Context(), maria.id, maria.robot, strings.ToUpper(applied), "same"); ok || err != nil {
 		t.Errorf("the id in capitals = allowed %t, %v", ok, err)
 	}
-	if _, ok, err := api.service.Reserve(t.Context(), maria.id, maria.apply(), "same"); ok || !errors.Is(err, contact.ErrKeyReused) {
+	if _, ok, err := api.service.Reserve(t.Context(), maria.id, maria.robot, maria.apply(), "same"); ok || !errors.Is(err, contact.ErrKeyReused) {
 		t.Errorf("the key in another application = allowed %t, %v", ok, err)
 	}
-	if _, ok, err := api.service.Reserve(t.Context(), joao.id, joao.apply(), "same"); !ok || err != nil {
+	if _, ok, err := api.service.Reserve(t.Context(), joao.id, joao.robot, joao.apply(), "same"); !ok || err != nil {
 		t.Errorf("the key in another account = allowed %t, %v", ok, err)
 	}
 }
@@ -180,7 +180,7 @@ func TestRevokingWaitsForNobodyToSlipThrough(t *testing.T) {
 	}
 	late := make(chan reservation, 1)
 	go func() {
-		row, ok, err := api.service.Reserve(t.Context(), maria.id, after, "late")
+		row, ok, err := api.service.Reserve(t.Context(), maria.id, maria.robot, after, "late")
 		late <- reservation{row, ok, err}
 	}()
 	for waiting := false; !waiting && len(late) == 0; time.Sleep(5 * time.Millisecond) {
@@ -221,14 +221,14 @@ func TestResultIsRecordedOnce(t *testing.T) {
 	maria, joao := api.robotReady(t, "maria", 10), api.robotReady(t, "joao", 10)
 	id := maria.reserve(maria.apply())
 	for _, wrong := range []string{"x", unknownID} {
-		if _, err := api.service.Record(t.Context(), maria.id, wrong, contact.Sent); !errors.Is(err, contact.ErrNotFound) {
+		if _, err := api.service.Record(t.Context(), maria.id, maria.robot, wrong, contact.Sent); !errors.Is(err, contact.ErrNotFound) {
 			t.Errorf("recording on %q = %v", wrong, err)
 		}
 	}
-	if _, err := api.service.Record(t.Context(), joao.id, id, contact.Sent); !errors.Is(err, contact.ErrNotFound) {
+	if _, err := api.service.Record(t.Context(), joao.id, joao.robot, id, contact.Sent); !errors.Is(err, contact.ErrNotFound) {
 		t.Errorf("another account recording = %v", err)
 	}
-	if _, err := api.service.Record(t.Context(), maria.id, id, "reservado"); err == nil {
+	if _, err := api.service.Record(t.Context(), maria.id, maria.robot, id, "reservado"); err == nil {
 		t.Error("a result that does not exist was recorded")
 	}
 	if got := maria.history("").Items[0]; got.Status != "reservado" {
@@ -239,7 +239,7 @@ func TestResultIsRecordedOnce(t *testing.T) {
 	recorded := maria.history("")
 	maria.record(id, contact.Unknown)
 	for _, other := range []contact.Result{contact.Sent, contact.NotSent, contact.Failed} {
-		if _, err := api.service.Record(t.Context(), maria.id, id, other); !errors.Is(err, contact.ErrResultRecorded) {
+		if _, err := api.service.Record(t.Context(), maria.id, maria.robot, id, other); !errors.Is(err, contact.ErrResultRecorded) {
 			t.Errorf("changing unknown to %s = %v", other, err)
 		}
 	}
@@ -255,7 +255,7 @@ func TestRobotsDisagreeingLeaveOneResult(t *testing.T) {
 	results := []contact.Result{contact.Sent, contact.NotSent, contact.Failed, contact.Unknown}
 	recorded := 0
 	for _, err := range together(len(results), func(n int) error {
-		_, err := api.service.Record(t.Context(), maria.id, id, results[n])
+		_, err := api.service.Record(t.Context(), maria.id, maria.robot, id, results[n])
 		return err
 	}) {
 		switch {

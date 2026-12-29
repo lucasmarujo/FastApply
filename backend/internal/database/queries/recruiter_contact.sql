@@ -23,7 +23,7 @@ WHERE account_id = $1 AND idempotency_key = $2;
 -- name: FindContact :one
 SELECT id, application_id, status, reserved_at, updated_at
 FROM recruiter_contact
-WHERE id = $1 AND account_id = $2;
+WHERE id = $1 AND account_id = $2 AND robot_device_id = $3;
 
 -- The statuses are the same as in the index recruiter_contact_one_per_application.
 -- name: HasContact :one
@@ -38,15 +38,15 @@ SELECT count(*) FROM recruiter_contact
 WHERE account_id = @account_id AND reserved_at >= @since AND status NOT IN ('nao_enviado', 'falha_confirmada');
 
 -- name: ReserveContact :one
-INSERT INTO recruiter_contact (account_id, application_id, idempotency_key, status, reserved_at, updated_at)
-VALUES (@account_id, @application_id, @idempotency_key, 'reservado', @reserved_at, @reserved_at)
+INSERT INTO recruiter_contact (account_id, robot_device_id, application_id, idempotency_key, status, reserved_at, updated_at)
+VALUES (@account_id, @robot_device_id, @application_id, @idempotency_key, 'reservado', @reserved_at, @reserved_at)
 RETURNING id, application_id, status, reserved_at, updated_at;
 
--- Returns no row when the contact already has a result. The account is part of the condition, so nobody records on a
--- contact that is not theirs.
+-- Returns no row when the contact already has a result. The account and the robot are part of the condition, so nobody
+-- records on a contact that is not theirs.
 -- name: RecordContactResult :one
 UPDATE recruiter_contact SET status = @status, updated_at = @updated_at
-WHERE id = @id AND account_id = @account_id AND status = 'reservado'
+WHERE id = @id AND account_id = @account_id AND robot_device_id = @robot_device_id AND status = 'reservado'
 RETURNING id, application_id, status, reserved_at, updated_at;
 
 -- An empty application_id lists the whole account.

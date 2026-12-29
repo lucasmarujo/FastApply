@@ -1,4 +1,4 @@
-// Package auth logs people in through Discord and keeps their sessions.
+// Package auth logs people in through Discord, pairs their robots and keeps who may use each route.
 package auth
 
 import (
@@ -43,6 +43,7 @@ type Auth struct {
 	proxies  int
 	cookies  cookie.Jar
 	attempts *attempts
+	pairings *attempts
 	requests *requests
 	limits   Limits
 	sameSite func(http.Handler) http.Handler
@@ -65,6 +66,7 @@ func New(cfg Config, provider Provider, pool *pgxpool.Pool, log *slog.Logger) *A
 		proxies:  cfg.Proxies,
 		cookies:  cookie.Jar{Secure: cfg.PublicURL.Scheme == "https"},
 		attempts: newAttempts(time.Now),
+		pairings: newAttempts(time.Now),
 		requests: newRequests(time.Now),
 		limits:   limits,
 		sameSite: trustedOrigins(cfg.PublicURL, cfg.PortalURL),
@@ -74,12 +76,17 @@ func New(cfg Config, provider Provider, pool *pgxpool.Pool, log *slog.Logger) *A
 
 func (a *Auth) Routes() []servidor.Route {
 	return []servidor.Route{
-		{Pattern: "GET /v1/auth/discord", Handler: a.limitOrigin(a.limitAttempts(a.start))},
-		{Pattern: "GET " + CallbackPath, Handler: a.limitOrigin(a.limitAttempts(a.callback))},
+		{Pattern: "GET /v1/auth/discord", Handler: a.limitOrigin(a.limitAttempts(a.attempts, a.start))},
+		{Pattern: "GET " + CallbackPath, Handler: a.limitOrigin(a.limitAttempts(a.attempts, a.callback))},
 		{Pattern: "POST /v1/auth/logout", Handler: a.sameSite(a.withSession(noLimit, a.logout))},
 		{Pattern: "GET /v1/account", Handler: a.requireSession(a.account)},
 		{Pattern: "GET /v1/sessions", Handler: a.requireSession(a.listSessions)},
 		{Pattern: "DELETE /v1/sessions/{id}", Handler: a.sameSite(a.withSession(a.limitEnding, a.endSession))},
+		{Pattern: "POST " + robotsPath + "/pairing-codes", Handler: a.Protect(a.createPairingCode)},
+		{Pattern: "GET " + robotsPath, Handler: a.Protect(a.listRobots)},
+		{Pattern: "DELETE " + robotsPath + "/{id}", Handler: a.Protect(a.revokeRobot)},
+		{Pattern: "POST /v1/robo/pareamento", Handler: a.sameSite(a.limitOrigin(a.limitAttempts(a.pairings, a.pairRobot)))},
+		{Pattern: "POST /v1/robo/pulso", Handler: a.ProtectRobot(a.recordPulse)},
 	}
 }
 

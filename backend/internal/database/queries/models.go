@@ -100,6 +100,25 @@ type RecruiterContact struct {
 	Status         string
 	ReservedAt     time.Time
 	UpdatedAt      time.Time
+	RobotDeviceID  *string
+}
+
+type RobotDevice struct {
+	ID             string
+	AccountID      string
+	Name           string
+	CredentialHash []byte
+	Version        string
+	GmailConnected bool
+	PairedAt       time.Time
+	LastSeenAt     *time.Time
+	RevokedAt      *time.Time
+}
+
+type RobotPairingCode struct {
+	AccountID string
+	CodeHash  []byte
+	ExpiresAt time.Time
 }
 
 type Session struct {

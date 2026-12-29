@@ -21,6 +21,12 @@ const (
 	TooLarge        Code = "pedido_grande"
 	// GoogleUnavailable is this copy of the API running without Google, not Google failing.
 	GoogleUnavailable Code = "google_indisponivel"
+	RobotNotPaired    Code = "robo_nao_pareado"
+	CodeRefused       Code = "codigo_recusado"
+	AutomationOff     Code = "automacao_desligada"
+	NoConsent         Code = "sem_consentimento"
+	DailyLimit        Code = "teto_diario"
+	AlreadyContacted  Code = "contato_repetido"
 )
 
 // Field says what is wrong with one field of the request.
