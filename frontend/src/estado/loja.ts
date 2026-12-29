@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { type ApplicationFilters, changeApplicationStage, createApplication, listApplications, undoApplicationStage } from '@/api/applications'
+import { type ApplicationFilters, changeApplicationStage, createApplication, getApplication, listApplications, undoApplicationStage } from '@/api/applications'
 import { ApiError } from '@/api/cliente'
 import { TEXTO_INDISPONIVEL } from '@/config'
 import { type Candidatura, type Entrevista, type Etapa, NOME_ETAPA, type Pendencia, type Perfil, type Plataforma, type Vaga } from '@/dominio/tipos'
@@ -80,6 +80,7 @@ function novaCandidatura(dados: NovaCandidatura & Partial<Candidatura>): Candida
 
 type Loja = {
   candidaturas: Candidatura[]
+  encontradas: Candidatura[]
   listaCandidaturas: { estado: 'inicial' | 'carregando' | 'erro' | 'pronta'; total: number; totalPaginas: number }
   entrevistas: Entrevista[]
   fila: Vaga[]
@@ -95,6 +96,7 @@ type Loja = {
   limpar(): void
   importarPerfilLegado(): Perfil | null
   listarCandidaturas(filtros: ApplicationFilters): Promise<void>
+  buscarCandidaturas(busca: string, pedido: AbortSignal): Promise<void>
   mover(id: string, etapa: Etapa): Promise<boolean>
   anotar(id: string, notas: string): void
   adicionar(nova: NovaCandidatura, chave?: string): Promise<boolean>
@@ -108,9 +110,16 @@ type Loja = {
   avisar(aviso: Aviso | null): void
 }
 
+const LIMITE_DA_BUSCA = 20
+
+/** A lista da tela vem primeiro. O resultado da busca cobre as candidaturas de outras páginas. */
+export const acharCandidatura = ({ candidaturas, encontradas }: Pick<Loja, 'candidaturas' | 'encontradas'>, id: string) =>
+  candidaturas.find((c) => c.id === id) ?? encontradas.find((c) => c.id === id)
+
 const LISTA_INICIAL = { estado: 'inicial', total: 0, totalPaginas: 0 } as const
 const SEM_DADOS = {
   candidaturas: [] as Candidatura[],
+  encontradas: [] as Candidatura[],
   listaCandidaturas: LISTA_INICIAL,
   entrevistas: [] as Entrevista[],
   fila: [] as Vaga[],
@@ -203,10 +212,25 @@ export const useLoja = create<Loja>((set, get) => ({
     }
   },
 
+  async buscarCandidaturas(busca, pedido) {
+    if (!get().contaId || get().demonstracao) return
+    const { signal: conta } = escopoConta
+    try {
+      const { dados } = await listApplications({ busca, pagina: 1, limite: LIMITE_DA_BUSCA }, { signal: pedido })
+      if (!Array.isArray(dados)) throw new Error('Resposta inválida da API')
+      if (!pedido.aborted && !conta.aborted) set({ encontradas: dados })
+    } catch {
+      if (!pedido.aborted && !conta.aborted) set({ aviso: { texto: 'Não foi possível buscar as candidaturas. Tente de novo.' } })
+    }
+  },
+
   async mover(id, etapa) {
-    const antes = get().candidaturas.find((c) => c.id === id)
+    const antes = acharCandidatura(get(), id)
     if (!antes || antes.etapa === etapa) return false
-    const trocar = (nova: Candidatura) => set(({ candidaturas }) => ({ candidaturas: candidaturas.map((c) => (c.id === id ? nova : c)) }))
+    const trocar = (nova: Candidatura) => {
+      const trocarEm = (lista: Candidatura[]) => lista.map((c) => (c.id === id ? nova : c))
+      set(({ candidaturas, encontradas }) => ({ candidaturas: trocarEm(candidaturas), encontradas: trocarEm(encontradas) }))
+    }
     if (!get().demonstracao) {
       if (!get().contaId || movimentando.has(id)) return false
       const { signal } = escopoConta
@@ -243,6 +267,7 @@ export const useLoja = create<Loja>((set, get) => ({
           const mudou = erro instanceof ApiError && erro.status === 409
           set({ aviso: { texto: mudou ? 'A candidatura mudou. Confira a etapa atualizada.' : 'Não foi possível mudar a etapa. Tente de novo.' } })
           atualizar()
+          if (mudou && !get().candidaturas.some((c) => c.id === id)) void getApplication(id, { signal }).then(trocar, () => undefined)
         }
         return false
       } finally {

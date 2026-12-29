@@ -37,21 +37,28 @@ export function BuscaCheia() {
 
 function Painel() {
   const candidaturas = useLoja((s) => s.candidaturas)
+  const encontradas = useLoja((s) => s.encontradas)
   const demonstracao = useLoja((s) => s.demonstracao)
-  const listar = useLoja((s) => s.listarCandidaturas)
+  const buscar = useLoja((s) => s.buscarCandidaturas)
   const abrir = useTela((s) => s.abrir)
   const [busca, setBusca] = useState('')
   const [origem] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
   const termo = normalizar(busca.trim())
   useEffect(() => {
     if (demonstracao || !busca.trim()) return
-    const relogio = setTimeout(() => void listar({ busca: busca.trim(), pagina: 1, limite: 20 }), 300)
-    return () => clearTimeout(relogio)
-  }, [busca, demonstracao, listar])
-  const achadas = useMemo(
-    () => filtrar(candidaturas, { busca, etapa: 'todas', plataforma: 'todas' }).slice(0, termo === '' ? RECENTES : MAXIMO),
-    [candidaturas, busca, termo],
-  )
+    const pedido = new AbortController()
+    const relogio = setTimeout(() => void buscar(busca.trim(), pedido.signal), 300)
+    return () => {
+      clearTimeout(relogio)
+      pedido.abort()
+    }
+  }, [busca, demonstracao, buscar])
+  const achadas = useMemo(() => {
+    if (termo === '') return filtrar(candidaturas, { busca, etapa: 'todas', plataforma: 'todas' }).slice(0, RECENTES)
+    const naTela = new Set(candidaturas.map((c) => c.id))
+    const todas = [...candidaturas, ...encontradas.filter((c) => !naTela.has(c.id))]
+    return filtrar(todas, { busca, etapa: 'todas', plataforma: 'todas' }).slice(0, MAXIMO)
+  }, [candidaturas, encontradas, busca, termo])
   const combinam = termo === '' ? [] : TELAS_DO_MOBILE.filter(([, nome]) => normalizar(nome).includes(termo))
   const telas = combinam.length > 0 ? combinam : TELAS_DO_MOBILE.filter(([rota]) => ATALHOS.includes(rota))
 
