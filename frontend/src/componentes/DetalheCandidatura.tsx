@@ -6,7 +6,7 @@ import { normalizar } from '@/dominio/funil'
 import { ETAPAS, NOME_ETAPA } from '@/dominio/tipos'
 import { enderecoDaVaga } from '@/dominio/vaga'
 import { useDesktop } from '@/estado/largura'
-import { useLoja } from '@/estado/loja'
+import { acharCandidatura, useLoja } from '@/estado/loja'
 import { useTela } from '@/estado/tela'
 import { cn } from '@/lib/cn'
 import { dataCurta, haQuanto, hora } from '@/lib/datas'
@@ -20,7 +20,7 @@ import { COR_DA_ETAPA, FUNDO_DA_ETAPA, PONTO_DA_ETAPA } from './ui/Etapa'
 
 /** Detalhe da candidatura: um painel no desktop (D03) e uma tela cheia no mobile (M07). */
 export function DetalheCandidatura({ id }: { id: string }) {
-  const candidatura = useLoja((s) => s.candidaturas.find((c) => c.id === id))
+  const candidatura = useLoja((s) => acharCandidatura(s, id))
   const entrevista = useLoja((s) => s.entrevistas.find((e) => e.candidaturaId === id))
   const tex = useLoja((s) => s.perfil.tex)
   const demonstracao = useLoja((s) => s.demonstracao)
