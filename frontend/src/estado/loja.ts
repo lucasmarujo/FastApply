@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { type ApplicationFilters, changeApplicationStage, createApplication, getApplication, listApplications, undoApplicationStage } from '@/api/applications'
-import { ApiError } from '@/api/cliente'
+import { ApiError, rateLimitMessage, retryAfter } from '@/api/cliente'
 import { TEXTO_INDISPONIVEL } from '@/config'
 import { type Candidatura, type Entrevista, type Etapa, NOME_ETAPA, type Pendencia, type Perfil, type Plataforma, type Vaga } from '@/dominio/tipos'
 
@@ -10,7 +10,7 @@ export const CHAVE_PERFIL_LEGADO = 'fastapply:perfil'
 export const CHAVE_PERFIL_DEMONSTRACAO = 'fastapply:perfil:demo'
 export const PERFIL_VAZIO: Perfil = { nome: '', cargo: '', tex: '' }
 
-export type Aviso = { texto: string; desfazer?: () => void }
+export type Aviso = { texto: string; desfazer?: () => void | Promise<void>; alerta?: boolean }
 export type Recado = { id: number; de: 'pessoa' | 'mentor'; texto: string }
 export type NovaCandidatura = { empresa: string; cargo: string; plataforma: Plataforma }
 export type DadosDaDemonstracao = {
@@ -81,6 +81,8 @@ function novaCandidatura(dados: NovaCandidatura & Partial<Candidatura>): Candida
 type Loja = {
   candidaturas: Candidatura[]
   encontradas: Candidatura[]
+  /** Candidaturas com mudança de etapa em andamento na API. */
+  movendo: string[]
   listaCandidaturas: { estado: 'inicial' | 'carregando' | 'erro' | 'pronta'; total: number; totalPaginas: number }
   entrevistas: Entrevista[]
   fila: Vaga[]
@@ -97,6 +99,7 @@ type Loja = {
   importarPerfilLegado(): Perfil | null
   listarCandidaturas(filtros: ApplicationFilters): Promise<void>
   buscarCandidaturas(busca: string, pedido: AbortSignal): Promise<void>
+  cancelarListagem(): void
   mover(id: string, etapa: Etapa): Promise<boolean>
   anotar(id: string, notas: string): void
   adicionar(nova: NovaCandidatura, chave?: string): Promise<boolean>
@@ -111,6 +114,40 @@ type Loja = {
 }
 
 const LIMITE_DA_BUSCA = 20
+// A janela do limite da API é de um minuto. Acima disso não esperamos sozinhos: tentar antes do prazo falharia de novo.
+const TETO_DA_ESPERA_S = 60
+
+const limitado = (erro: unknown): erro is ApiError => erro instanceof ApiError && erro.status === 429
+const avisoDeLimite = (erro: ApiError): Aviso => ({
+  texto: rateLimitMessage(erro),
+  alerta: true,
+})
+
+const esperar = (ms: number, sinal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const relogio = setTimeout(resolve, ms)
+    sinal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(relogio)
+        resolve()
+      },
+      { once: true },
+    )
+  })
+
+/** Só leitura: depois de um 429, espera o Retry-After e tenta uma única vez. Escrita nunca se repete sozinha. */
+async function listarComNovaTentativa(filtros: ApplicationFilters, signal: AbortSignal, aoEsperar?: (erro: ApiError) => void) {
+  try {
+    return await listApplications(filtros, { signal })
+  } catch (erro) {
+    if (signal.aborted || !limitado(erro) || retryAfter(erro) > TETO_DA_ESPERA_S) throw erro
+    aoEsperar?.(erro)
+    await esperar(retryAfter(erro) * 1000, signal)
+    signal.throwIfAborted()
+    return listApplications(filtros, { signal })
+  }
+}
 
 /** A lista da tela vem primeiro. O resultado da busca cobre as candidaturas de outras páginas. */
 export const acharCandidatura = ({ candidaturas, encontradas }: Pick<Loja, 'candidaturas' | 'encontradas'>, id: string) =>
@@ -120,6 +157,7 @@ const LISTA_INICIAL = { estado: 'inicial', total: 0, totalPaginas: 0 } as const
 const SEM_DADOS = {
   candidaturas: [] as Candidatura[],
   encontradas: [] as Candidatura[],
+  movendo: [] as string[],
   listaCandidaturas: LISTA_INICIAL,
   entrevistas: [] as Entrevista[],
   fila: [] as Vaga[],
@@ -130,14 +168,12 @@ const SEM_DADOS = {
 let escopoConta = new AbortController()
 let consulta: AbortController | undefined
 let filtrosAtuais: ApplicationFilters | undefined
-const movimentando = new Set<string>()
 
 function reiniciarCandidaturas() {
   escopoConta.abort()
   escopoConta = new AbortController()
   consulta?.abort()
   filtrosAtuais = undefined
-  movimentando.clear()
 }
 
 export const useLoja = create<Loja>((set, get) => ({
@@ -151,7 +187,7 @@ export const useLoja = create<Loja>((set, get) => ({
   iniciarDemonstracao(dados, perfilExemplo) {
     reiniciarCandidaturas()
     const perfil = lerPerfilSalvo(null, true) ?? perfilExemplo ?? PERFIL_VAZIO
-    set({ ...dados, listaCandidaturas: LISTA_INICIAL, perfil, recados: [], roboLigado: true, aviso: null, demonstracao: true, contaId: null })
+    set({ ...dados, movendo: [], listaCandidaturas: LISTA_INICIAL, perfil, recados: [], roboLigado: true, aviso: null, demonstracao: true, contaId: null })
   },
 
   definirConta(contaId) {
@@ -194,19 +230,24 @@ export const useLoja = create<Loja>((set, get) => ({
     consulta?.abort()
     const pedido = new AbortController()
     consulta = pedido
-    if (!mesmaConsulta || get().listaCandidaturas.estado !== 'pronta') {
+    const atualizacao = mesmaConsulta && get().listaCandidaturas.estado === 'pronta'
+    if (!atualizacao) {
       set({ listaCandidaturas: { ...get().listaCandidaturas, estado: 'carregando' } })
     }
     try {
-      const { dados, total, totalPaginas } = await listApplications(filtros, { signal: pedido.signal })
+      // Numa atualização a lista já está na tela: o aviso só aparece se a nova tentativa também falhar, para não tirar o "Desfazer".
+      const { dados, total, totalPaginas } = await listarComNovaTentativa(filtros, pedido.signal, (erro) => {
+        if (!atualizacao) set({ aviso: avisoDeLimite(erro) })
+      })
       if (!Array.isArray(dados) || typeof total !== 'number' || typeof totalPaginas !== 'number') throw new Error('Resposta inválida da API')
       if (!pedido.signal.aborted) set({ candidaturas: dados, listaCandidaturas: { estado: 'pronta', total, totalPaginas } })
-    } catch {
+    } catch (erro) {
       if (!pedido.signal.aborted) {
         if (mesmaConsulta && get().listaCandidaturas.estado === 'pronta') {
-          set({ aviso: { texto: 'Não foi possível atualizar as candidaturas. Tente de novo.' } })
+          set({ aviso: limitado(erro) ? avisoDeLimite(erro) : { texto: 'Não foi possível atualizar as candidaturas. Tente de novo.' } })
         } else {
           set({ candidaturas: [], listaCandidaturas: { estado: 'erro', total: 0, totalPaginas: 0 } })
+          if (limitado(erro)) set({ aviso: avisoDeLimite(erro) })
         }
       }
     }
@@ -215,14 +256,25 @@ export const useLoja = create<Loja>((set, get) => ({
   async buscarCandidaturas(busca, pedido) {
     if (!get().contaId || get().demonstracao) return
     const { signal: conta } = escopoConta
+    const cancelamento = new AbortController()
+    const cancelar = () => cancelamento.abort()
+    pedido.addEventListener('abort', cancelar, { once: true })
+    conta.addEventListener('abort', cancelar, { once: true })
     try {
-      const { dados } = await listApplications({ busca, pagina: 1, limite: LIMITE_DA_BUSCA }, { signal: pedido })
+      const { dados } = await listarComNovaTentativa({ busca, pagina: 1, limite: LIMITE_DA_BUSCA }, cancelamento.signal, (erro) =>
+        set({ aviso: avisoDeLimite(erro) }),
+      )
       if (!Array.isArray(dados)) throw new Error('Resposta inválida da API')
       if (!pedido.aborted && !conta.aborted) set({ encontradas: dados })
-    } catch {
-      if (!pedido.aborted && !conta.aborted) set({ aviso: { texto: 'Não foi possível buscar as candidaturas. Tente de novo.' } })
+    } catch (erro) {
+      if (!pedido.aborted && !conta.aborted)
+        set({ aviso: limitado(erro) ? avisoDeLimite(erro) : { texto: 'Não foi possível buscar as candidaturas. Tente de novo.' } })
+    } finally {
+      conta.removeEventListener('abort', cancelar)
     }
   },
+
+  cancelarListagem: () => consulta?.abort(),
 
   async mover(id, etapa) {
     const antes = acharCandidatura(get(), id)
@@ -232,12 +284,17 @@ export const useLoja = create<Loja>((set, get) => ({
       set(({ candidaturas, encontradas }) => ({ candidaturas: trocarEm(candidaturas), encontradas: trocarEm(encontradas) }))
     }
     if (!get().demonstracao) {
-      if (!get().contaId || movimentando.has(id)) return false
+      if (!get().contaId || get().movendo.includes(id)) return false
       const { signal } = escopoConta
       const atualizar = () => {
         if (!signal.aborted && filtrosAtuais) void get().listarCandidaturas(filtrosAtuais)
       }
-      movimentando.add(id)
+      const ocupar = () => set(({ movendo }) => ({ movendo: [...movendo, id] }))
+      const liberar = () =>
+        set(({ movendo }) => ({
+          movendo: movendo.filter((outro) => outro !== id),
+        }))
+      ocupar()
       try {
         const nova = await changeApplicationStage(id, etapa, antes.atualizadaEm, { signal })
         if (signal.aborted) return false
@@ -246,16 +303,21 @@ export const useLoja = create<Loja>((set, get) => ({
         const desfazer =
           ultima && nova.historico.length > antes.historico.length
             ? async () => {
-                if (signal.aborted || movimentando.has(id)) return
-                movimentando.add(id)
+                if (signal.aborted || get().movendo.includes(id)) return
+                ocupar()
+                set({ aviso: { texto: 'Desfazendo…' } })
+                let bloqueado = false
                 try {
                   const restaurada = await undoApplicationStage(id, ultima.em, { signal })
-                  if (!signal.aborted) trocar(restaurada)
-                } catch {
-                  if (!signal.aborted) set({ aviso: { texto: 'Não foi possível desfazer a mudança de etapa.' } })
+                  if (signal.aborted) return
+                  trocar(restaurada)
+                  set({ aviso: { texto: 'Ação desfeita' } })
+                } catch (erro) {
+                  bloqueado = limitado(erro)
+                  if (!signal.aborted) set({ aviso: limitado(erro) ? avisoDeLimite(erro) : { texto: 'Não foi possível desfazer a mudança de etapa.' } })
                 } finally {
-                  if (!signal.aborted) movimentando.delete(id)
-                  atualizar()
+                  if (!signal.aborted) liberar()
+                  if (!bloqueado) atualizar()
                 }
               }
             : undefined
@@ -264,6 +326,11 @@ export const useLoja = create<Loja>((set, get) => ({
         return true
       } catch (erro) {
         if (!signal.aborted) {
+          // Bloqueado pelo limite, nada mudou no servidor: reler a lista só apagaria o aviso.
+          if (limitado(erro)) {
+            set({ aviso: avisoDeLimite(erro) })
+            return false
+          }
           const mudou = erro instanceof ApiError && erro.status === 409
           set({ aviso: { texto: mudou ? 'A candidatura mudou. Confira a etapa atualizada.' : 'Não foi possível mudar a etapa. Tente de novo.' } })
           atualizar()
@@ -271,7 +338,7 @@ export const useLoja = create<Loja>((set, get) => ({
         }
         return false
       } finally {
-        if (!signal.aborted) movimentando.delete(id)
+        if (!signal.aborted) liberar()
       }
     }
     const agora = Date.now()

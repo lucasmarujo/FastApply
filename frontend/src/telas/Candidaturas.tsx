@@ -1,4 +1,4 @@
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Botao } from '@/componentes/ui/Botao'
 import { Icone, type NomeIcone } from '@/componentes/ui/Icone'
 import { OpcaoSegmentada } from '@/componentes/ui/OpcaoSegmentada'
@@ -53,10 +53,16 @@ export function CandidaturasReais({ recentes = false }: { recentes?: boolean }) 
   const [busca, setBusca] = useState('')
   const [termo, setTermo] = useState('')
   const [pagina, setPagina] = useState(1)
+  // Termo e página mudam juntos, para sair um pedido só.
+  const aplicar = useCallback((texto: string) => {
+    setTermo(texto)
+    setPagina(1)
+  }, [])
   useEffect(() => {
-    const relogio = setTimeout(() => setTermo(busca.trim()), 300)
+    if (busca.trim() === termo) return
+    const relogio = setTimeout(() => aplicar(busca.trim()), 300)
     return () => clearTimeout(relogio)
-  }, [busca])
+  }, [busca, termo, aplicar])
   const filtros = useMemo(
     () => ({
       busca: termo || undefined,
@@ -72,6 +78,8 @@ export function CandidaturasReais({ recentes = false }: { recentes?: boolean }) 
     void listar(filtros)
   }, [listar, filtros])
 
+  useEffect(() => useLoja.getState().cancelarListagem, [])
+
   useEffect(() => {
     if (estado === 'pronta' && pagina > Math.max(1, totalPaginas)) setPagina(Math.max(1, totalPaginas))
   }, [estado, pagina, totalPaginas])
@@ -79,6 +87,7 @@ export function CandidaturasReais({ recentes = false }: { recentes?: boolean }) 
   const filtrando = Boolean(filtros.busca || filtros.etapa || filtros.plataforma)
   const limpar = () => {
     setBusca('')
+    setTermo('')
     setEtapa('todas')
     setPlataforma('todas')
     setPagina(1)
@@ -109,7 +118,7 @@ export function CandidaturasReais({ recentes = false }: { recentes?: boolean }) 
               value={busca}
               onChange={(e) => {
                 setBusca(e.target.value)
-                setPagina(1)
+                if (!e.target.value) aplicar('')
               }}
             />
           </label>

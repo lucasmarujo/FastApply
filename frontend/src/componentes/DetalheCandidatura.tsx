@@ -24,6 +24,7 @@ export function DetalheCandidatura({ id }: { id: string }) {
   const entrevista = useLoja((s) => s.entrevistas.find((e) => e.candidaturaId === id))
   const tex = useLoja((s) => s.perfil.tex)
   const demonstracao = useLoja((s) => s.demonstracao)
+  const movendo = useLoja((s) => s.movendo.includes(id))
   const { mover, anotar, arquivar } = useLoja.getState()
   const fechar = useTela((s) => s.fechar)
   const desktop = useDesktop()
@@ -83,6 +84,7 @@ export function DetalheCandidatura({ id }: { id: string }) {
               type="button"
               role="radio"
               aria-checked={ativa}
+              disabled={movendo}
               onClick={() => mover(id, opcao)}
               className={cn(
                 'relative h-9 rounded-full px-4 whitespace-nowrap transition-colors texto-botao',

@@ -47,13 +47,14 @@ export function Avisos() {
           >
             <Aviso
               texto={aviso.texto}
+              alerta={aviso.alerta}
               acao={
                 desfazer
                   ? {
                       nome: 'Desfazer',
                       aoClicar: () => {
-                        desfazer()
-                        avisar({ texto: 'Ação desfeita' })
+                        // Na conta real o desfazer é um pedido à API, e é a loja que avisa quando ele termina.
+                        if (desfazer() === undefined) avisar({ texto: 'Ação desfeita' })
                       },
                     }
                   : undefined

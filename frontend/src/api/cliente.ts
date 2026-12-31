@@ -46,10 +46,14 @@ export class ApiError extends Error {
 
 export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError
 
+const DEFAULT_RETRY_AFTER_SECONDS = 30
+
+/** Seconds to wait after a 429. A missing, unreadable or zero Retry-After counts as the default. */
+export const retryAfter = (error: ApiError): number => error.retryAfterSeconds || DEFAULT_RETRY_AFTER_SECONDS
+
 /** The warning shown when the API throttles a request. */
 export function rateLimitMessage(error: ApiError): string {
-  if (error.retryAfterSeconds !== null) return `Muitos pedidos seguidos. Tente de novo em ${error.retryAfterSeconds} s.`
-  return 'Muitos pedidos seguidos. Tente de novo em instantes.'
+  return `Muitos pedidos seguidos. Tente de novo em ${retryAfter(error)} s.`
 }
 
 export function apiErrorMessage(error: unknown): string {
@@ -80,9 +84,9 @@ export function apiUrl(path: string): string {
 
 function readIntegerHeader(response: Response, name: string): number | null {
   const raw = response.headers.get(name)
-  if (raw === null) return null
-  const value = Number.parseInt(raw, 10)
-  return Number.isFinite(value) && value >= 0 ? value : null
+  if (raw === null || !/^\d+$/.test(raw.trim())) return null
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : null
 }
 
 async function readProblem(response: Response): Promise<Problem | null> {
@@ -189,9 +193,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     if (!response.ok) {
       const problem = await readProblem(response)
       const retryAfterSeconds = readIntegerHeader(response, 'Retry-After')
-      const fallback = problem?.detail || `O servidor respondeu ${response.status}.`
-      const message = response.status === 429 && retryAfterSeconds !== null ? `Muitos pedidos seguidos. Tente de novo em ${retryAfterSeconds} s.` : fallback
-      throw new ApiError(message, {
+      throw new ApiError(problem?.detail || `O servidor respondeu ${response.status}.`, {
         status: response.status,
         problem,
         retryAfterSeconds,
