@@ -30,6 +30,7 @@ export default function Candidaturas() {
   useEffect(() => {
     if (!demonstracao) void listar({ pagina, limite: 20, etapa: etapa === 'todas' ? undefined : etapa })
   }, [demonstracao, listar, pagina, etapa])
+  useEffect(() => useLoja.getState().cancelarListagem, [])
   useEffect(() => {
     if (estado === 'pronta' && pagina > Math.max(1, totalPaginas)) setPagina(Math.max(1, totalPaginas))
   }, [estado, pagina, totalPaginas])

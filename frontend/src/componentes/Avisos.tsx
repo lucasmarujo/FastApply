@@ -25,7 +25,8 @@ export function Avisos() {
     const el = camada.current
     // Reabre a camada para ela ficar acima de um modal aberto depois dela.
     if (el?.matches(':popover-open')) el.hidePopover()
-    el?.showPopover()
+    // Se o diálogo acabou de sair da página, a camada saiu junto: abrir ali derruba a tela. Ela volta em seguida, fora dele.
+    if (el?.isConnected) el.showPopover()
   }, [aviso, dialogo])
 
   useEffect(() => {
@@ -47,13 +48,14 @@ export function Avisos() {
           >
             <Aviso
               texto={aviso.texto}
+              alerta={aviso.alerta}
               acao={
                 desfazer
                   ? {
                       nome: 'Desfazer',
                       aoClicar: () => {
-                        desfazer()
-                        avisar({ texto: 'Ação desfeita' })
+                        // Na conta real o desfazer é um pedido à API, e é a loja que avisa quando ele termina.
+                        if (desfazer() === undefined) avisar({ texto: 'Ação desfeita' })
                       },
                     }
                   : undefined

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { newIdempotencyKey } from '@/api/applications'
-import { ApiError } from '@/api/cliente'
+import { ApiError, apiErrorMessage } from '@/api/cliente'
 import { PLATAFORMAS, type Plataforma } from '@/dominio/tipos'
 import { useDesktop } from '@/estado/largura'
 import { useLoja } from '@/estado/loja'
@@ -47,7 +47,7 @@ export function FormularioNova() {
         try {
           if (await adicionar(dados, tentativa.current.chave)) fechar()
         } catch (e) {
-          setErro(e instanceof ApiError ? e.message : 'Não foi possível adicionar. Tente de novo.')
+          setErro(e instanceof ApiError ? apiErrorMessage(e) : 'Não foi possível adicionar. Tente de novo.')
         } finally {
           emCurso.current = false
           setSalvando(false)
