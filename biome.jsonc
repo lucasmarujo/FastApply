@@ -6,6 +6,8 @@
       "frontend/**",
       "apply_automation/**",
       "!**/package-lock.json",
+      // Gerado pelo openapi-typescript (npm run tipos): formatar faria o tipos:check acusar diferença.
+      "!frontend/src/api/contrato.ts",
       // Código de terceiros: fica igual ao original para facilitar a atualização.
       "!frontend/src/componentes/fluid",
       "!frontend/src/componentes/icones"

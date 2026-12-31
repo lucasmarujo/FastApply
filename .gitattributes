@@ -1,1 +1,2 @@
 Makefile text eol=lf
+frontend/src/api/contrato.ts text eol=lf

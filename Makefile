@@ -8,7 +8,7 @@ GOLANGCI_VERSAO := v2.16.0
 PARTES := frontend backend robo
 
 .PHONY: help setup requisitos up down logs lint format format-check typecheck test check \
-	$(foreach p,$(PARTES),lint-$(p) format-$(p) format-check-$(p) typecheck-$(p) test-$(p) check-$(p))
+	$(foreach p,$(PARTES),lint-$(p) format-$(p) format-check-$(p) typecheck-$(p) test-$(p) check-$(p)) tipos-check-frontend
 
 help: ## Mostra esta lista de comandos
 	@echo "Uso: make <comando>. Para rodar em uma parte, acrescente -frontend, -backend ou -robo (ex.: make test-frontend)."
@@ -65,6 +65,11 @@ check: ## Roda todas as verificações sem mudar arquivos e diz qual parte falho
 	echo "Tudo certo em: $(PARTES)"
 
 $(addprefix check-,$(PARTES)): check-%: lint-% format-check-% typecheck-% test-% ;
+
+# O portal também confere se os tipos gerados seguem o contrato da API.
+check-frontend: tipos-check-frontend
+tipos-check-frontend:
+	cd frontend && npm run tipos:check
 
 # Portal e robô usam os scripts do npm.
 NPM_DIR_frontend := frontend

@@ -116,6 +116,7 @@ Abra o endereço que aparecer no terminal (normalmente http://localhost:5173). O
 |---|---|
 | `npm run dev` | Sobe o portal e atualiza a tela a cada mudança |
 | `npm test` | Roda os testes |
+| `npm run tipos` | Gera de novo os tipos da API, em `src/api/contrato.ts`, a partir do [contrato](backend/api/openapi.yaml). Rode quando o contrato mudar |
 | `npm run build` | Confere os tipos e gera a versão final em `dist/` |
 
 As verificações de código estão em [Como contribuir](#verificações).
@@ -152,7 +153,7 @@ Toda pessoa ou agente que criar uma issue deve seguir o [padrão oficial dos car
 
 ### Verificações
 
-Em cada PR e push na `main`, o GitHub verifica os projetos cujas pastas ou workflows mudaram. Alterar `biome.jsonc` aciona o portal e o robô. Para reproduzir a CI, use Node 26, rode `npm ci` na pasta do projeto e execute os comandos de verificação abaixo. No portal, termine com `npm run build`. Os testes do robô usam simulações e dispensam credenciais e dados pessoais.
+Em cada PR e push na `main`, o GitHub verifica os projetos cujas pastas ou workflows mudaram. Alterar `biome.jsonc` aciona o portal e o robô, e alterar o contrato da API (`backend/api/openapi.yaml`) aciona o portal. Para reproduzir a CI, use Node 26, rode `npm ci` na pasta do projeto e execute os comandos de verificação abaixo. No portal, termine com `npm run build`. Os testes do robô usam simulações e dispensam credenciais e dados pessoais.
 
 O jeito mais simples é `make check`, que roda tudo como na CI. Por baixo, ele chama os comandos abaixo, que são os mesmos em `frontend/` e em `apply_automation/`. Os da API estão em [`backend/README.md`](backend/README.md#verificações).
 
@@ -163,6 +164,8 @@ O jeito mais simples é `make check`, que roda tudo como na CI. Por baixo, ele c
 | `npm run format:check` | Confere o estilo, sem mudar nada |
 | `npm run typecheck` | Confere os tipos |
 | `npm test` | Roda os testes |
+
+No portal há mais um, `npm run tipos:check`, que falha se os tipos gerados não seguem o contrato da API. O `make check` também roda ele.
 
 O lint e o format usam o [Biome](https://biomejs.dev/). As regras dos dois projetos ficam em [`biome.jsonc`](biome.jsonc), com o motivo de cada exceção.
 
