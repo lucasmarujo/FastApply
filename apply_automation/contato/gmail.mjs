@@ -4,7 +4,7 @@
 // (gmail.send): o FastApply não lê, não apaga e não lista e-mail nenhum.
 // O token fica num arquivo local dentro de dados/, que já está no
 // .gitignore, com permissão 600, e nunca sobe para a API. Desconectar
-// revoga o token no Google e apaga o arquivo.
+// apaga o arquivo e revoga o token no Google.
 //
 // Uso: node contato/gmail.mjs conectar | status | desconectar
 // Precisa de GMAIL_CLIENT_ID e GMAIL_CLIENT_SECRET no .env, de um cliente
@@ -58,7 +58,7 @@ async function pedirToken(corpo, fetchImpl) {
     body: new URLSearchParams(corpo),
   })
   const dados = await resposta.json().catch(() => ({}))
-  if (!resposta.ok) throw new Error(`Google recusou o token: ${dados.error ?? resposta.status}`)
+  if (!resposta.ok) throw Object.assign(new Error(`Google recusou o token: ${dados.error ?? resposta.status}`), { status: resposta.status })
   return dados
 }
 
@@ -112,27 +112,22 @@ export async function obterAccessToken({ clientId, clientSecret, caminho = camin
   return renovado.accessToken
 }
 
-// Desconectar só apaga o arquivo se a revogação confirmar. Se falhar, o
-// token fica guardado pra tentar de novo e quem chama avisa a pessoa para
-// remover o acesso na conta Google, porque ele continua valendo.
-export async function desconectar({ caminho = caminhoToken(), fetchImpl = fetch }) {
+// Desconectar sempre apaga o arquivo. Se o Google não confirmar a revogação,
+// quem chama avisa a pessoa para remover o acesso na conta dela.
+export async function desconectar({ caminho = caminhoToken(), fetchImpl = fetch } = {}) {
   const token = carregarToken(caminho)
-  if (!token?.refreshToken) {
-    rmSync(caminho, { force: true })
-    return { revogado: true }
-  }
+  rmSync(caminho, { force: true })
+  if (!token?.refreshToken) return { revogado: true }
   try {
     const resposta = await fetchImpl(URL_REVOGAR, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ token: token.refreshToken }),
     })
-    if (!resposta.ok) return { revogado: false }
+    return { revogado: resposta.ok }
   } catch {
     return { revogado: false }
   }
-  rmSync(caminho, { force: true })
-  return { revogado: true }
 }
 
 // Sobe um servidor local temporário só para receber o retorno do Google.
@@ -156,7 +151,12 @@ export function esperarCodigo(estado, { timeoutMs = 5 * 60_000 } = {}) {
     res.end(codigo ? '<p>Gmail conectado. Pode fechar esta aba e voltar ao terminal.</p>' : '<p>Conexão cancelada. Pode fechar esta aba.</p>')
     clearTimeout(tempoLimite)
     servidor.close()
-    if (erro) recusar(new Error(`Google devolveu erro: ${erro}`))
+    if (erro)
+      recusar(
+        new Error(
+          `Google devolveu erro: ${erro}. Sem a autorização nada é enviado. Para tentar de novo: node --env-file-if-exists=.env contato/gmail.mjs conectar`,
+        ),
+      )
     else if (url.searchParams.get('state') !== estado) recusar(new Error('Retorno com estado diferente do enviado; conexão recusada'))
     else resolver(codigo)
   })
@@ -204,7 +204,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(
         revogado
           ? 'Gmail desconectado e token revogado.'
-          : 'Não consegui revogar no Google, o acesso continua valendo. Remova o FastApply em myaccount.google.com/permissions e tente de novo.',
+          : 'Token apagado deste computador, mas o Google não confirmou a revogação. Remova o FastApply em myaccount.google.com/permissions.',
       ),
     )
   else if (comando === 'conectar')

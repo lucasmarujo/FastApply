@@ -13,6 +13,7 @@ Núcleo da candidatura automática do FastApply. Só o motor: sem LP, sem plataf
 | `vagas/candidatar.mjs`      | Lê o formulário da vaga, sugere respostas de `respostas.json`, valida e envia; trava contra envio duplicado; captcha assistido                           |
 | `vagas/adiar.mjs`           | Lista de vagas adiadas (captcha, pergunta aberta) com as respostas prontas                                                                               |
 | `conta/robo.mjs`            | Liga o robô à conta do FastApply com um código e pede à API a autorização para escrever a um recrutador                                                  |
+| `contato/`                  | `gmail.mjs` conecta o seu Gmail; `recrutador.mjs` confere o texto e envia o e-mail que a API autorizar                                                   |
 | `curriculo/camaleao.mjs`    | Currículo camaleão: reescreve o `.tex` base para a vaga com um agente, valida que nada foi inventado (contra `fatos.txt`) e compila o PDF com o Tectonic |
 | `navegador/`                | `nav`: agent-browser com perfil persistente do Chrome por serviço; `tela-*`: tela remota (noVNC) para login e captcha                                    |
 | `AGENTS.md`                 | Como trabalhar no robô: peças, comandos, rotina de busca e de candidatura e as regras do produto                                                         |
@@ -46,6 +47,24 @@ node --env-file-if-exists=.env conta/robo.mjs ligar
 `ligar` avisa a cada 30 segundos que o robô está no ar, até você apertar `Ctrl+C`. `status` confere a conexão uma vez. A credencial fica só neste computador, em `dados/robo-credencial.json`: trate como uma senha. Para usar outra cópia da API, mude `FASTAPPLY_URL` no `.env` e conecte de novo.
 
 A tela do portal que gera o código ainda não existe. Para desenvolver, suba a API na sua máquina, entre, e gere o código em http://localhost:8080/docs, na rota `POST /v1/robot-devices/pairing-codes`.
+
+## Conectar o Gmail
+
+O e-mail ao recrutador sai da sua conta, com permissão só de enviar (`gmail.send`): o robô não lê, não lista e não apaga e-mail. Uma vez só, crie o cliente do Google na sua conta:
+
+1. No [Google Cloud Console](https://console.cloud.google.com), crie um projeto e ative a **Gmail API**.
+2. Em **Google Auth Platform**, preencha o nome do app e o seu e-mail, escolha o público **Externo**, coloque-se em **Usuários de teste** e, em **Acesso a dados**, declare só o escopo `gmail.send`.
+3. Em **Clientes**, crie um cliente do tipo **App para computador** e copie o ID e a chave para `GMAIL_CLIENT_ID` e `GMAIL_CLIENT_SECRET` no `.env`.
+
+```sh
+node --env-file-if-exists=.env contato/gmail.mjs conectar
+node --env-file-if-exists=.env contato/gmail.mjs status
+node --env-file-if-exists=.env contato/gmail.mjs desconectar
+```
+
+Com o app em **Teste**, o Google vence o acesso em 7 dias: é só rodar `conectar` de novo. O token fica só neste computador, em `dados/gmail-token.json`. `desconectar` apaga o arquivo e pede ao Google a revogação; se ela não for confirmada, remova o acesso em [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+
+Cada e-mail só sai com a autorização da API (robô conectado, contato por e-mail ligado e aceito na sua conta) e uma vez por tentativa. Se não der para saber se ele saiu, o resultado fica `desconhecido` e nada é reenviado.
 
 ## Sua configuração
 

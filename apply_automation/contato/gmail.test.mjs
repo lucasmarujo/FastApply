@@ -98,21 +98,25 @@ test('sem conexão devolve null e desconectar revoga e apaga', async () => {
   assert.equal(carregarToken(arquivo), null)
 })
 
-test('revogação que falha mantém o arquivo pra tentar de novo', async () => {
-  const arquivo = caminho()
-  salvarToken({ refreshToken: 'r' }, arquivo)
-  assert.deepEqual(await desconectar({ caminho: arquivo, fetchImpl: async () => new Response(null, { status: 500 }) }), { revogado: false })
-  assert.equal(carregarToken(arquivo).refreshToken, 'r')
-  assert.deepEqual(
-    await desconectar({
-      caminho: arquivo,
-      fetchImpl: async () => {
-        throw new Error('sem rede')
-      },
-    }),
-    { revogado: false },
-  )
-  assert.equal(carregarToken(arquivo).refreshToken, 'r')
+test('desconectar apaga a credencial mesmo se o Google não confirmar a revogação', async () => {
+  for (const fetchImpl of [
+    async () => new Response(null, { status: 500 }),
+    async () => {
+      throw new Error('sem rede')
+    },
+  ]) {
+    const arquivo = caminho()
+    salvarToken({ refreshToken: 'r' }, arquivo)
+    assert.deepEqual(await desconectar({ caminho: arquivo, fetchImpl }), { revogado: false })
+    assert.equal(carregarToken(arquivo), null)
+  }
+})
+
+test('recusa no navegador não conecta e diz como tentar de novo', async () => {
+  const { porta, codigoPromise } = await esperarCodigo('estado', { timeoutMs: 5000 })
+  const recusa = assert.rejects(codigoPromise, /access_denied.*gmail\.mjs conectar/)
+  await fetch(`http://127.0.0.1:${porta}/?error=access_denied&state=estado`)
+  await recusa
 })
 
 test('callback ignora pedido sem code e aceita o retorno certo depois', async () => {
