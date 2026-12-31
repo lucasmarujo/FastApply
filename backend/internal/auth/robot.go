@@ -140,12 +140,15 @@ func (a *Auth) pairRobot(w http.ResponseWriter, r *http.Request) {
 		paired.ID, err = q.PairRobot(r.Context(), queries.PairRobotParams{
 			AccountID: accountID, Name: name, CredentialHash: hashToken(paired.Credential),
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		return q.RecordAudit(r.Context(), auditRobotPaired)
 	})
 	if err != nil {
 		// A right code never clears the count, or a person could guess codes forever with an account of their own.
-		if errors.Is(err, errPairingCode) {
-			a.pairings.fail(a.origin(r))
+		if errors.Is(err, errPairingCode) && a.pairings.fail(a.origin(r)) {
+			a.recordBlock(r.Context())
 		}
 		request.Fail(w, r, a.log, err)
 		return
@@ -183,8 +186,15 @@ func (a *Auth) revokeRobot(w http.ResponseWriter, r *http.Request, accountID str
 	id := r.PathValue("id")
 	var revoked int64
 	if uuidPattern.MatchString(id) {
-		var err error
-		revoked, err = a.queries.RevokeRobot(r.Context(), queries.RevokeRobotParams{ID: id, AccountID: accountID})
+		err := pgx.BeginFunc(r.Context(), a.pool, func(tx pgx.Tx) error {
+			q := a.queries.WithTx(tx)
+			var err error
+			revoked, err = q.RevokeRobot(r.Context(), queries.RevokeRobotParams{ID: id, AccountID: accountID})
+			if err != nil || revoked == 0 {
+				return err
+			}
+			return q.RecordAudit(r.Context(), auditRobotRevoked)
+		})
 		if err != nil {
 			a.fail(w, r, err)
 			return

@@ -202,6 +202,72 @@ paths:
           $ref: '#/components/responses/MuitosPedidos'
         '500':
           $ref: '#/components/responses/ErroInterno'
+    delete:
+      tags: [Conta]
+      operationId: apagarConta
+      summary: Apaga a conta e os dados da pessoa
+      description: |
+        Apaga na hora, sem volta: conta, sessões, candidaturas, entrevistas, contatos, robôs e a conexão com o Google.
+        Os eventos já enviados ficam na agenda do Google.
+      security:
+        - sessao: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmacao]
+              properties:
+                confirmacao:
+                  type: string
+                  const: APAGAR
+      responses:
+        '204':
+          description: Conta apagada e cookie removido.
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/account/export:
+    get:
+      tags: [Conta]
+      operationId: exportarDados
+      summary: Baixa os dados da pessoa
+      description: |
+        Um arquivo JSON com tudo o que a conta tem, como estava em um único instante, sem credenciais nem hashes. O envio
+        é contínuo: se algo falhar no meio, a conexão é derrubada, para o arquivo não parecer completo.
+        Também responde 429 quando já há duas exportações em andamento.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: O arquivo.
+          headers:
+            Content-Disposition:
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exportacao'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /v1/applications:
     get:
       tags: [Candidaturas]
@@ -1549,6 +1615,136 @@ components:
         criada_em:
           type: string
           format: date-time
+    Exportacao:
+      type: object
+      additionalProperties: false
+      required: [conta, sessoes, candidaturas, entrevistas, contatos, robos, googleAgenda, agendasGoogle, eventosGoogle]
+      properties:
+        conta:
+          type: object
+          additionalProperties: false
+          required: [id, discord_id, usuario, nome, avatar, criada_em, contato]
+          properties:
+            id: {type: string, format: uuid}
+            discord_id: {type: string}
+            usuario: {type: string}
+            nome: {type: string}
+            avatar: {type: [string, 'null']}
+            criada_em: {type: string, format: date-time}
+            contato:
+              $ref: '#/components/schemas/PreferenciasDeContato'
+        sessoes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, navegador, criada_em, expira_em]
+            properties:
+              id: {type: string, format: uuid}
+              navegador: {type: string}
+              criada_em: {type: string, format: date-time}
+              expira_em: {type: string, format: date-time}
+        candidaturas:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, empresa, cargo, plataforma, etapa, historico, notas, arquivada, enviadaEm, atualizadaEm]
+            properties:
+              id: {type: string, format: uuid}
+              empresa: {type: string}
+              cargo: {type: string}
+              plataforma:
+                $ref: '#/components/schemas/Plataforma'
+              etapa:
+                $ref: '#/components/schemas/Etapa'
+              historico:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [etapa, em]
+                  properties:
+                    etapa:
+                      $ref: '#/components/schemas/Etapa'
+                    em:
+                      $ref: '#/components/schemas/Momento'
+              notas: {type: string}
+              arquivada: {type: boolean}
+              enviadaEm:
+                $ref: '#/components/schemas/Momento'
+              atualizadaEm:
+                $ref: '#/components/schemas/Momento'
+        entrevistas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entrevista'
+        contatos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, candidaturaId, roboId, situacao, reservadoEm, atualizadoEm]
+            properties:
+              id: {type: string, format: uuid}
+              candidaturaId: {type: string, format: uuid}
+              roboId: {type: [string, 'null'], format: uuid}
+              situacao: {type: string}
+              reservadoEm:
+                $ref: '#/components/schemas/Momento'
+              atualizadoEm:
+                $ref: '#/components/schemas/Momento'
+        robos:
+          type: array
+          description: Também os desconectados.
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, nome, versao, gmail_conectado, pareado_em, visto_em, desconectado_em]
+            properties:
+              id: {type: string, format: uuid}
+              nome: {type: string}
+              versao: {type: string}
+              gmail_conectado: {type: boolean}
+              pareado_em: {type: string, format: date-time}
+              visto_em: {type: [string, 'null'], format: date-time}
+              desconectado_em: {type: [string, 'null'], format: date-time}
+        googleAgenda:
+          type: [object, 'null']
+          description: Nulo para quem nunca conectou o Google.
+          additionalProperties: false
+          required: [conectada, problema, enviarEntrevistas, lembrete, agendaEmUso, sincronizadaEm]
+          properties:
+            conectada: {type: boolean}
+            problema: {type: [string, 'null']}
+            enviarEntrevistas: {type: boolean}
+            lembrete: {type: integer}
+            agendaEmUso: {type: [string, 'null'], format: uuid}
+            sincronizadaEm: {type: [integer, 'null']}
+        agendasGoogle:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, idNoGoogle, criada_em]
+            properties:
+              id: {type: string, format: uuid}
+              idNoGoogle: {type: string}
+              criada_em: {type: string, format: date-time}
+        eventosGoogle:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [entrevistaId, agendaId, geracao, noGoogle, versaoEnviada, lembreteEnviado, versaoRecusada]
+            properties:
+              entrevistaId: {type: string, format: uuid}
+              agendaId: {type: string, format: uuid}
+              geracao: {type: integer}
+              noGoogle: {type: boolean}
+              versaoEnviada: {type: [integer, 'null']}
+              lembreteEnviado: {type: [integer, 'null']}
+              versaoRecusada: {type: [integer, 'null']}
     Sessao:
       type: object
       additionalProperties: false
