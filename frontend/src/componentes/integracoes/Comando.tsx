@@ -23,6 +23,7 @@ export function Comando({ texto }: { texto: string }) {
       <code className="min-w-0 flex-1 overflow-x-auto py-2 font-mono text-[13px] whitespace-nowrap">{texto}</code>
       <button
         type="button"
+        aria-label={ROTULO[estado]}
         onClick={copiar}
         className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white/12 px-3 text-sm font-semibold hover:bg-white/20"
       >

@@ -75,7 +75,7 @@ export function useCabecalho(rota: RotaDesktop): { titulo: string; resumo: strin
       case 'mentor':
         return { titulo: 'Mentor IA', resumo: [TEXTO_INDISPONIVEL] }
       case 'integracoes':
-        return { titulo: 'Integrações', resumo: [TEXTO_INDISPONIVEL] }
+        return { titulo: 'Integrações', resumo: ['Ligue o robô do seu computador'] }
       case 'perfil':
         return { titulo: 'Perfil', resumo: ['Seu nome, cargo e currículo'] }
     }
