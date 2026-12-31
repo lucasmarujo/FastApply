@@ -51,7 +51,7 @@ Uma entrevista guarda o `inicio` como instante, em milissegundos, e o `fuso` em 
 
 ### Exportar os dados e apagar a conta
 
-- `GET /v1/account/export` baixa um JSON com tudo o que a conta tem, sem hashes, credenciais ou segredos. O arquivo é enviado aos poucos; se algo falhar no meio, a conexão cai, para ele não parecer completo. Cada cópia da API atende duas exportações por vez, e a terceira recebe 429.
+- `GET /v1/account/export` baixa um JSON com tudo o que a conta tem, sem hashes, credenciais ou segredos. O arquivo é enviado aos poucos; se algo falhar no meio, a conexão cai, para ele não parecer completo. Cada conta baixa uma vez de cada vez, e cada cópia da API atende duas exportações juntas; acima disso, a resposta é 429.
 - `DELETE /v1/account`, com o corpo `{"confirmacao":"APAGAR"}`, apaga na hora a conta e tudo ligado a ela. Os eventos já enviados ficam na agenda do Google, e a pessoa tira o acesso em https://myaccount.google.com/connections.
 
 **Auditoria** ([ADR-0016](../docs/adr/0016-lgpd-exclusao-auditoria-e-backup.md)): a tabela `audit_log` guarda só o tipo do evento (conta apagada, robô conectado, robô desconectado ou bloqueio por tentativas), o resultado e o dia, sem nada que diga quem foi. A finalidade é a segurança, e o prazo é de **90 dias**: a API apaga os mais antigos ao subir e uma vez por dia.

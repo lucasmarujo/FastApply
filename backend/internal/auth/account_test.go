@@ -394,29 +394,53 @@ func TestExportCutByTheDatabaseDoesNotLookComplete(t *testing.T) {
 	}
 }
 
-func TestOnlyTwoExportsRunAtOnce(t *testing.T) {
-	_, first := largeExport(t)
-	again := func() *http.Response {
-		response, err := http.DefaultClient.Do(first.Request.Clone(t.Context()))
+func TestExportsLeaveRoomForEveryone(t *testing.T) {
+	api, first := largeExport(t)
+	export := func(session string) *http.Response {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, first.Request.URL.String(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.AddCookie(&http.Cookie{Name: "fa_sessao", Value: session})
+		response, err := http.DefaultClient.Do(request)
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = response.Body.Close() })
 		return response
 	}
-	second := again()
-	if second.StatusCode != http.StatusOK {
-		t.Fatalf("the second export answered %d", second.StatusCode)
+	refused := func(why string, response *http.Response) {
+		t.Helper()
+		wantProblem(t, response, http.StatusTooManyRequests, "muitos_pedidos")
+		if response.Header.Get("Retry-After") == "" {
+			t.Errorf("%s: the refusal does not say how long to wait", why)
+		}
 	}
-	refused := again()
-	wantProblem(t, refused, http.StatusTooManyRequests, "muitos_pedidos")
-	if refused.Header.Get("Retry-After") == "" {
-		t.Error("the refusal does not say how long to wait")
+	session := func(who discord.Person) string {
+		person := api.browser(t)
+		person.login(who)
+		return person.cookie("fa_sessao")
 	}
-	_ = second.Body.Close()
-	for deadline := time.Now().Add(5 * time.Second); again().StatusCode != http.StatusOK; time.Sleep(50 * time.Millisecond) {
+	mine, second, third := session(maria), session(joao), session(discord.Person{ID: "103", Username: "ana", DisplayName: "Ana Lima"})
+	api.exec(t, `INSERT INTO application (account_id, idempotency_key, company, role, platform, notes, search_text, sent_at, updated_at)
+		SELECT id, n::text, 'Empresa Exemplo', 'Backend', 'Gupy', repeat('x', 3000), 'x', now(), now()
+		FROM account, generate_series(1, 10000) AS n WHERE username = 'joao'`)
+
+	refused("the same account", export(mine))
+	other := export(second)
+	if other.StatusCode != http.StatusOK {
+		t.Fatalf("one account kept the other from exporting: %d", other.StatusCode)
+	}
+	refused("a third account", export(third))
+
+	_ = first.Body.Close()
+	for deadline := time.Now().Add(5 * time.Second); export(mine).StatusCode != http.StatusOK; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatal("a cancelled export still holds its place")
 		}
+	}
+	logs := api.logs.String()
+	if !strings.Contains(logs, "a exportação foi interrompida") || strings.Contains(logs, "->127.0.0.1") {
+		t.Errorf("the cancelled export must be logged without the person's address: %s", logs)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -46,9 +47,11 @@ type Auth struct {
 	pairings *attempts
 	requests *requests
 	exports  chan struct{}
-	limits   Limits
-	sameSite func(http.Handler) http.Handler
-	log      *slog.Logger
+	// exporting has the accounts with an export running, so that one person cannot take every place.
+	exporting sync.Map
+	limits    Limits
+	sameSite  func(http.Handler) http.Handler
+	log       *slog.Logger
 }
 
 func New(cfg Config, provider Provider, pool *pgxpool.Pool, log *slog.Logger) *Auth {

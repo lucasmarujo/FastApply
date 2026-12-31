@@ -3,7 +3,9 @@ package auth
 import (
 	"bufio"
 	"context"
+	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"time"
 
@@ -36,12 +38,16 @@ var (
 // exportAccount streams everything the account has, as it was at one instant. A failure midway drops the connection,
 // so a truncated file never looks complete.
 func (a *Auth) exportAccount(w http.ResponseWriter, r *http.Request, accountID string) {
+	if _, running := a.exporting.LoadOrStore(accountID, struct{}{}); running {
+		refuseExport(w, "Você já está baixando os seus dados. Espere terminar para baixar de novo.")
+		return
+	}
+	defer a.exporting.Delete(accountID)
 	select {
 	case a.exports <- struct{}{}:
 		defer func() { <-a.exports }()
 	default:
-		w.Header().Set("Retry-After", "10")
-		problem.Write(w, http.StatusTooManyRequests, problem.TooManyRequests, "Há outras exportações em andamento. Tente de novo em instantes.")
+		refuseExport(w, "Há outras exportações em andamento. Tente de novo em instantes.")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), exportTimeout)
@@ -63,9 +69,22 @@ func (a *Auth) exportAccount(w http.ResponseWriter, r *http.Request, accountID s
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", `attachment; filename="fastapply-dados.json"`)
 	if err := writeExport(ctx, a.queries.WithTx(tx), accountID, bufio.NewWriterSize(w, 32<<10)); err != nil {
-		a.log.ErrorContext(r.Context(), "a exportação foi interrompida", "erro", err.Error())
+		level := slog.LevelError
+		if r.Context().Err() != nil { // the person gave up
+			level = slog.LevelInfo
+		}
+		var network *net.OpError
+		if errors.As(err, &network) {
+			err = network.Err // the whole message has the person's IP
+		}
+		a.log.Log(r.Context(), level, "a exportação foi interrompida", "erro", err.Error())
 		panic(http.ErrAbortHandler)
 	}
+}
+
+func refuseExport(w http.ResponseWriter, detail string) {
+	w.Header().Set("Retry-After", "10")
+	problem.Write(w, http.StatusTooManyRequests, problem.TooManyRequests, detail)
 }
 
 // writeExport leaves the write errors to Flush, except in the rows, where they stop the reading.

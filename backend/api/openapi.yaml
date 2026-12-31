@@ -247,7 +247,7 @@ paths:
       description: |
         Um arquivo JSON com tudo o que a conta tem, como estava em um único instante, sem credenciais nem hashes. O envio
         é contínuo: se algo falhar no meio, a conexão é derrubada, para o arquivo não parecer completo.
-        Também responde 429 quando já há duas exportações em andamento.
+        Também responde 429 quando a conta já está baixando os dados ou quando há duas exportações em andamento.
       security:
         - sessao: []
       responses:
