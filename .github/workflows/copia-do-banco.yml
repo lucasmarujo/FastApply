@@ -16,6 +16,8 @@ concurrency:
 jobs:
   copiar:
     runs-on: ubuntu-latest
+    # Só a main lê estes secrets: a regra fica no environment.
+    environment: copia-do-banco
     timeout-minutes: 30
     permissions:
       contents: read
@@ -44,7 +46,7 @@ jobs:
           titulo='[Devops] A cópia diária do banco falhou'
           texto="A cópia do banco falhou: $EXECUCAO"$'\n\n'"Como resolver: docs/copia-do-banco.md"
           # Só issue aberta por este workflow, para o título de outra pessoa não receber o aviso.
-          numero=$(gh issue list --state open --author 'app/github-actions' --limit 100 \
+          numero=$(gh issue list --state open --author 'github-actions[bot]' --limit 100 \
             --json number,title --jq "map(select(.title == \"$titulo\")) | .[0].number // empty")
           if [ -n "$numero" ]; then
             gh issue comment "$numero" --body "$texto"

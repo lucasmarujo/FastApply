@@ -6,6 +6,8 @@ set -f
 . "$(dirname "$0")/comum.sh"
 
 : "${R2_ENDPOINT:?falta a variável}" "${R2_BUCKET:?falta a variável}"
+# Com uma pasta no nome, a cópia iria para fora do prefixo, onde a limpeza não chega.
+[[ $R2_BUCKET != */* ]] || falhar 'R2_BUCKET é só o nome do bucket, sem /'
 export AWS_ACCESS_KEY_ID="${R2_ACCESS_KEY_ID:?falta a variável}"
 export AWS_SECRET_ACCESS_KEY="${R2_SECRET_ACCESS_KEY:?falta a variável}"
 export AWS_DEFAULT_REGION=auto
@@ -20,7 +22,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 r2() {
   aws --endpoint-url "$R2_ENDPOINT" "$@" 2>"$tmp/erros-r2" || {
-    grep -oE 'An error occurred \([A-Za-z0-9]+\)|Could not connect' "$tmp/erros-r2" >&2 || true
+    grep -oE 'An error occurred \([A-Za-z0-9]+\)|Could not connect|AWS_[A-Z_]+' "$tmp/erros-r2" >&2 || true
     return 1
   }
 }
@@ -51,7 +53,8 @@ arquivo="$tmp/$nome"
 no_postgres pg_dump -Fc </dev/null >"$arquivo" 2>"$tmp/erros" ||
   falhar "o pg_dump falhou: $(motivo "$tmp/erros")"
 [[ -s $arquivo ]] || falhar 'a cópia saiu vazia'
-no_postgres pg_restore --list <"$arquivo" >/dev/null 2>&1 || falhar 'a cópia não passou no pg_restore --list'
+# Lê a cópia inteira; o --list leria só o índice.
+no_postgres pg_restore -f /dev/null <"$arquivo" >/dev/null 2>&1 || falhar 'a cópia não abre no pg_restore'
 
 tamanho=$(($(wc -c <"$arquivo")))
 r2 s3 cp "$arquivo" "s3://$R2_BUCKET/$prefixo$nome" --only-show-errors >/dev/null ||

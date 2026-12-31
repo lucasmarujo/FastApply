@@ -42,6 +42,8 @@ motivo() {
     echo 'o servidor é mais novo que o pg_dump'
   elif grep -qE 'database .* does not exist' "$1"; then
     echo 'o banco não existe'
+  elif grep -qE 'input file|could not read|unexpected end of file|could not uncompress' "$1"; then
+    echo 'o arquivo da cópia está cortado ou não é uma cópia'
   elif grep -q 'SSL' "$1"; then
     echo 'falha de SSL: confira o sslmode'
   else

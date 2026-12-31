@@ -19,7 +19,8 @@ Todo dia, o workflow [Cópia do banco](../.github/workflows/copia-do-banco.yml) 
 
 ### 2. Cadastrar os secrets
 
-No GitHub, em **Settings → Secrets and variables → Actions**, ou com `gh secret set NOME` (ele pede o valor sem mostrar):
+1. Em **Settings → Environments**, crie o environment `copia-do-banco`. Em **Deployment branches and tags**, escolha **Selected branches and tags** e adicione só a `main`. Sem essa regra, quem pode criar uma branch no repositório consegue ler os secrets.
+2. Cadastre os secrets **dentro dele**, ou com `gh secret set NOME --env copia-do-banco` (ele pede o valor sem mostrar):
 
 | Secret | Valor |
 |---|---|
@@ -29,7 +30,7 @@ No GitHub, em **Settings → Secrets and variables → Actions**, ou com `gh sec
 | `R2_ACCESS_KEY_ID` | Access Key ID do token |
 | `R2_SECRET_ACCESS_KEY` | Secret Access Key do token |
 
-A URL do banco precisa ter o formato `postgres://usuario:senha@host:porta/banco`, e o único parâmetro aceito é o `sslmode`. Se a senha tiver `@`, `:`, `/`, `?` ou `#`, escreva o código dele, como `%40` no lugar de `@`.
+A URL do banco precisa ter o formato `postgres://usuario:senha@host:porta/banco`, e o único parâmetro aceito é o `sslmode`. Se a senha tiver `%`, `@`, `:`, `/`, `?` ou `#`, escreva o código dele, como `%25` no lugar de `%` e `%40` no lugar de `@`.
 
 ### 3. Rodar a primeira cópia à mão
 
@@ -95,11 +96,20 @@ rm ~/Downloads/fastapply-*.dump
 ## Restaurar em produção
 
 1. **Feche o site** e pare a API.
-2. No Railway, crie um banco PostgreSQL 18 **novo e vazio**. Não apague o antigo.
-3. Restaure como no passo 3, com o endereço público do banco novo em `BANCO_DESTINO_URL`, com `?sslmode=require`.
-4. **Apague de novo as contas excluídas desde a data da cópia.** Sem a lista delas, pare aqui: o site não abre.
-5. Aponte o `BANCO_URL` da API para o banco novo, suba, confira e só então abra o site.
-6. Troque o secret `COPIA_BANCO_URL` para o banco novo.
+2. Em **Actions → Cópia do banco**, escolha **Disable workflow**, para a limpeza não apagar nada enquanto você resolve. Se o R2 tiver a regra de expiração, desligue-a também.
+3. Baixe a cópia certa. Se os dados foram estragados, é a última **anterior ao problema**, e não a mais recente.
+4. No Railway, crie um banco PostgreSQL 18 **novo e vazio**. Não apague o antigo.
+5. Restaure o banco novo pelo endereço público dele, com `?sslmode=require`. Assim a senha não fica no histórico do terminal:
+
+   ```sh
+   read -rs BANCO_DESTINO_URL && export BANCO_DESTINO_URL   # cole a URL e aperte Enter
+   bash scripts/banco/restaurar.sh ~/Downloads/fastapply-AAAAMMDDTHHMMSSZ.dump
+   unset BANCO_DESTINO_URL
+   ```
+
+6. **Apague de novo as contas excluídas desde a data da cópia.** Sem a lista delas, pare aqui: o site não abre.
+7. Aponte o `BANCO_URL` da API para o banco novo, suba, confira e só então abra o site.
+8. Troque o secret `COPIA_BANCO_URL` para o banco novo e ligue de novo o workflow e a regra de expiração.
 
 ## Quando a cópia falha
 
