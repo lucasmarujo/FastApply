@@ -25,7 +25,8 @@ export function Avisos() {
     const el = camada.current
     // Reabre a camada para ela ficar acima de um modal aberto depois dela.
     if (el?.matches(':popover-open')) el.hidePopover()
-    el?.showPopover()
+    // Se o diálogo acabou de sair da página, a camada saiu junto: abrir ali derruba a tela. Ela volta em seguida, fora dele.
+    if (el?.isConnected) el.showPopover()
   }, [aviso, dialogo])
 
   useEffect(() => {

@@ -84,7 +84,8 @@ export function DetalheCandidatura({ id }: { id: string }) {
               type="button"
               role="radio"
               aria-checked={ativa}
-              disabled={movendo}
+              // Com disabled, quem usa o teclado perderia o foco. A loja já recusa o segundo pedido.
+              aria-disabled={movendo}
               onClick={() => mover(id, opcao)}
               className={cn(
                 'relative h-9 rounded-full px-4 whitespace-nowrap transition-colors texto-botao',

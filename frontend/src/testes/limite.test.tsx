@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { domMax, LazyMotion } from 'motion/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import { Avisos } from '@/componentes/Avisos'
 import { DetalheCandidatura } from '@/componentes/DetalheCandidatura'
 import { FormularioNova } from '@/componentes/FormularioNova'
 import { BuscaCheia } from '@/componentes/mobile/BuscaCheia'
+import { useDialogoAberto } from '@/componentes/ui/dialogoAberto'
 import type { Candidatura } from '@/dominio/tipos'
 import { abrirBusca, fecharBusca } from '@/estado/busca'
 import { useLoja } from '@/estado/loja'
@@ -93,6 +94,22 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('um aviso que chega quando o diálogo acabou de sair da página não derruba a tela', () => {
+  const abrir = vi.spyOn(HTMLElement.prototype, 'showPopover').mockImplementation(function (this: HTMLElement) {
+    if (!this.isConnected) throw new DOMException('Invalid on disconnected popover elements', 'InvalidStateError')
+  })
+  montar(<Avisos />)
+  act(() => {
+    useDialogoAberto.setState({ dialogo: document.createElement('dialog') })
+    useLoja.getState().avisar({ texto: 'Robô desconectado' })
+  })
+  expect(abrir).not.toHaveBeenCalled()
+  act(() => useDialogoAberto.setState({ dialogo: null }))
+  expect(screen.getByText('Robô desconectado')).toBeInTheDocument()
+  expect(abrir).toHaveBeenCalled()
+  abrir.mockRestore()
+})
+
 describe('429 numa escrita', () => {
   it('ao mover, a etapa fica como estava, o aviso é alerta com os segundos e nada se repete', async () => {
     vi.useFakeTimers()
@@ -106,9 +123,9 @@ describe('429 numa escrita', () => {
     expect(buscar()).toHaveBeenCalledTimes(1)
   })
 
-  it('ao desfazer, não diz que desfez e mantém a etapa salva', async () => {
+  it('ao desfazer, não diz que desfez, mantém a etapa salva e deixa tentar de novo', async () => {
     useLoja.setState({ candidaturas: [real] })
-    buscar().mockResolvedValueOnce(json(200, movida)).mockResolvedValueOnce(bloqueio())
+    buscar().mockResolvedValueOnce(json(200, movida)).mockResolvedValueOnce(bloqueio()).mockResolvedValueOnce(json(200, real))
     montar(<Avisos />)
     await act(async () => void (await useLoja.getState().mover(real.id, 'triagem')))
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer', ...OCULTO }))
@@ -116,6 +133,9 @@ describe('429 numa escrita', () => {
     expect(screen.queryByText('Ação desfeita')).not.toBeInTheDocument()
     expect(useLoja.getState().candidaturas[0].etapa).toBe('triagem')
     expect(buscar()).toHaveBeenCalledTimes(2)
+    await userEvent.click(within(screen.getByRole('alert', OCULTO)).getByRole('button', { name: 'Desfazer', ...OCULTO }))
+    expect(await screen.findByText('Ação desfeita')).toBeInTheDocument()
+    expect(useLoja.getState().candidaturas[0].etapa).toBe('enviada')
   })
 
   it.each([
@@ -150,10 +170,11 @@ describe('429 numa escrita', () => {
     buscar().mockImplementationOnce(() => new Promise<Response>((resolve) => (responder = resolve)))
     montar(<DetalheCandidatura id={real.id} />)
     await userEvent.dblClick(screen.getByRole('radio', { name: 'Triagem' }))
-    for (const opcao of screen.getAllByRole('radio')) expect(opcao).toBeDisabled()
+    for (const opcao of screen.getAllByRole('radio')) expect(opcao).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('radio', { name: 'Triagem' })).toHaveFocus()
     expect(buscar()).toHaveBeenCalledTimes(1)
     await act(async () => responder(bloqueio()))
-    expect(screen.getByRole('radio', { name: 'Triagem' })).toBeEnabled()
+    expect(screen.getByRole('radio', { name: 'Triagem' })).toHaveAttribute('aria-disabled', 'false')
     expect(screen.getByRole('radio', { name: 'Enviada' })).toBeChecked()
   })
 })
