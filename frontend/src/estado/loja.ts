@@ -1,8 +1,16 @@
 import { create } from 'zustand'
-import { type ApplicationFilters, changeApplicationStage, createApplication, getApplication, listApplications, undoApplicationStage } from '@/api/applications'
+import {
+  type ApplicationFilters,
+  changeApplicationStage,
+  createApplication,
+  getApplication,
+  listApplications,
+  type NewApplication,
+  undoApplicationStage,
+} from '@/api/applications'
 import { ApiError } from '@/api/cliente'
 import { TEXTO_INDISPONIVEL } from '@/config'
-import { type Candidatura, type Entrevista, type Etapa, NOME_ETAPA, type Pendencia, type Perfil, type Plataforma, type Vaga } from '@/dominio/tipos'
+import { type Candidatura, type Entrevista, type Etapa, NOME_ETAPA, type Pendencia, type Perfil, type Vaga } from '@/dominio/tipos'
 
 export const META_DO_DIA = 20
 export const TETO_DO_DIA = 30
@@ -12,7 +20,7 @@ export const PERFIL_VAZIO: Perfil = { nome: '', cargo: '', tex: '' }
 
 export type Aviso = { texto: string; desfazer?: () => void }
 export type Recado = { id: number; de: 'pessoa' | 'mentor'; texto: string }
-export type NovaCandidatura = { empresa: string; cargo: string; plataforma: Plataforma }
+export type NovaCandidatura = NewApplication
 export type DadosDaDemonstracao = {
   candidaturas: Candidatura[]
   entrevistas: Entrevista[]

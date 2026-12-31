@@ -1,31 +1,14 @@
-import type { Candidatura, Etapa, Plataforma } from '@/dominio/tipos'
+import type { Candidatura, Etapa } from '@/dominio/tipos'
 import { request } from './cliente'
+import type { components, operations } from './contrato'
 
 export type Application = Candidatura
 
-export type NewApplication = {
-  empresa: string
-  cargo: string
-  plataforma: Plataforma
-}
+export type NewApplication = components['schemas']['NovaCandidatura']
 
-export type ApplicationFilters = {
-  busca?: string
-  etapa?: Etapa
-  plataforma?: Plataforma
-  incluirArquivadas?: boolean
-  pagina?: number
-  limite?: number
-}
+export type ApplicationFilters = NonNullable<operations['listarCandidaturas']['parameters']['query']>
 
-export type Page<T> = {
-  dados: T[]
-  pagina: number
-  limite: number
-  quantidade: number
-  total: number
-  totalPaginas: number
-}
+export type ApplicationPage = components['schemas']['ListaCandidaturas']
 
 type RequestOptions = { signal?: AbortSignal }
 
@@ -47,8 +30,8 @@ function id(applicationId: string): string {
   return encodeURIComponent(applicationId)
 }
 
-export function listApplications(filters: ApplicationFilters = {}, options: RequestOptions = {}): Promise<Page<Application>> {
-  return request<Page<Application>>(`/v1/applications${queryString(filters)}`, { method: 'GET', signal: options.signal })
+export function listApplications(filters: ApplicationFilters = {}, options: RequestOptions = {}): Promise<ApplicationPage> {
+  return request<ApplicationPage>(`/v1/applications${queryString(filters)}`, { method: 'GET', signal: options.signal })
 }
 
 export function getApplication(applicationId: string, options: RequestOptions = {}): Promise<Application> {

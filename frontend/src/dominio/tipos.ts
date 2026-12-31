@@ -1,5 +1,7 @@
-export const ETAPAS = ['enviada', 'triagem', 'tecnica', 'final', 'oferta', 'recusada'] as const
-export type Etapa = (typeof ETAPAS)[number]
+import type { components } from '@/api/contrato'
+
+export const ETAPAS = ['enviada', 'triagem', 'tecnica', 'final', 'oferta', 'recusada'] as const satisfies readonly Etapa[]
+export type Etapa = components['schemas']['Etapa']
 
 export const ETAPAS_FUNIL = ['enviada', 'triagem', 'tecnica', 'final', 'oferta'] as const satisfies readonly Etapa[]
 
@@ -12,27 +14,11 @@ export const NOME_ETAPA: Record<Etapa, string> = {
   recusada: 'Recusada',
 }
 
-export const PLATAFORMAS = ['LinkedIn', 'Gupy', 'Ashby', 'Greenhouse', 'Lever'] as const
-export type Plataforma = (typeof PLATAFORMAS)[number]
+export const PLATAFORMAS = ['LinkedIn', 'Gupy', 'Ashby', 'Greenhouse', 'Lever'] as const satisfies readonly Plataforma[]
+export type Plataforma = components['schemas']['Plataforma']
 
-export type Passo = { etapa: Etapa; em: number }
-
-export type Candidatura = {
-  id: string
-  empresa: string
-  cargo: string
-  plataforma: Plataforma
-  etapa: Etapa
-  aderencia: number | null
-  salario: string | null
-  palavras: string[]
-  historico: Passo[]
-  enviadaEm: number
-  atualizadaEm: number
-  peloRobo: boolean
-  arquivada: boolean
-  notas: string
-}
+export type Candidatura = components['schemas']['Candidatura']
+export type Passo = Candidatura['historico'][number]
 
 export type Entrevista = {
   id: string
