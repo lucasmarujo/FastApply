@@ -207,7 +207,7 @@ Instale o [golangci-lint v2.16.0](https://github.com/golangci/golangci-lint/rele
 | `go test -race -cover ./...` | Detecta corridas de dados e mostra a cobertura por pacote |
 | `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` | Procura vulnerabilidades conhecidas |
 
-O GitHub roda as verificações sem alterar arquivos em todo push na `main` e em todo PR que mexe em `backend/` ou no workflow da API.
+O GitHub roda as verificações sem alterar arquivos em todo PR e em todo push na `main` que mexe em `backend/` ou no workflow da API.
 
 ## Logs
 

@@ -1,0 +1,6 @@
+# Donos por caminho (docs/adr/0017). A última regra que casa vence: do geral para o específico.
+# Sem regra `*`: mudança comum não tem code owner.
+/backend/ @lucasmarujo @AmrmDev @willradoux
+/frontend/ @lucasmarujo @willradoux
+/docs/adr/ @lucasmarujo @AmrmDev @willradoux
+/.github/ @lucasmarujo @AmrmDev @willradoux
