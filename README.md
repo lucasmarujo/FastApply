@@ -122,7 +122,7 @@ As verificações de código estão em [Como contribuir](#verificações).
 
 ### API
 
-Precisa do Go e do Docker. Os comandos e a configuração estão em [`backend/README.md`](backend/README.md).
+Precisa do Go e do Docker. Os comandos e a configuração estão em [`backend/README.md`](backend/README.md). A cópia diária do banco e como restaurar estão em [`docs/copia-do-banco.md`](docs/copia-do-banco.md).
 
 No ar, a Vercel repassa `/v1` para a API, como diz o [`frontend/vercel.json`](frontend/vercel.json). Quem hospeda a própria cópia troca o endereço lá.
 
