@@ -7,7 +7,7 @@
 // reaproveita a validação do camaleão para barrar número e termo vigiado
 // fora do currículo e dos fatos.
 
-import { ErroDaApi, registrarResultado, reservarContato } from '../conta/robo.mjs'
+import { carregarCredencial, ErroDaApi, registrarResultado, reservarContato } from '../conta/robo.mjs'
 import { numeros, vigiadasInventadas } from '../curriculo/camaleao.mjs'
 import { caminhoToken, carregarToken, obterAccessToken, salvarToken } from './gmail.mjs'
 
@@ -15,6 +15,8 @@ const URL_ENVIO = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send'
 const TEMPO_LIMITE_ENVIO_MS = 30_000
 // Erros de conexão em que nenhum byte chegou a sair; qualquer outro é incerto.
 const NADA_SAIU = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT']
+// Recusas 403 que reconectar não resolve: limite do Google ou Gmail API desligada no projeto.
+const NAO_E_ACESSO = ['rateLimitExceeded', 'userRateLimitExceeded', 'dailyLimitExceeded', 'accessNotConfigured']
 const COMO_RECONECTAR = 'Reconecte o Gmail e confira GMAIL_CLIENT_ID e GMAIL_CLIENT_SECRET no .env: node --env-file-if-exists=.env contato/gmail.mjs conectar'
 
 // Vírgula e afins ficam de fora: no cabeçalho To eles criariam um segundo destinatário.
@@ -138,7 +140,9 @@ async function chamarGmail(raw, accessToken, fetchImpl) {
     const dados = await resposta.json().catch(() => ({}))
     return { resultado: 'enviado', motivo: null, id: dados.id ?? null }
   }
-  if (resposta.status === 401 || resposta.status === 403) return { resultado: 'falha_confirmada', motivo: 'gmail_reconectar', orientacao: COMO_RECONECTAR }
+  const recusa = await resposta.json().catch(() => ({}))
+  if (resposta.status === 401 || (resposta.status === 403 && !NAO_E_ACESSO.includes(recusa?.error?.errors?.[0]?.reason)))
+    return { resultado: 'falha_confirmada', motivo: 'gmail_reconectar', orientacao: COMO_RECONECTAR }
   // 408 e 5xx não dizem se a mensagem entrou.
   if (resposta.status >= 500 || resposta.status === 408) return { resultado: 'desconhecido', motivo: 'desconhecido' }
   return { resultado: 'falha_confirmada', motivo: `gmail_${resposta.status}` }
@@ -168,6 +172,7 @@ export async function enviarContato({
   if (!pdf?.length) return recusa('pdf_ausente')
   if (!EMAIL_RE.test(para ?? '')) return recusa('destinatario_invalido')
   if (!cargo || !empresa || !texto?.trim()) return recusa('mensagem_incompleta')
+  if (!carregarCredencial(credencialEm)) return recusa('robo_desconectado')
   const raw = montarMime({ para, assunto: `Candidatura: ${cargo} na ${empresa}`, texto, pdf, nomePdf })
 
   let accessToken
@@ -196,7 +201,14 @@ export async function enviarContato({
     registrado = false
   }
   // Token recusado: vence o guardado, e a próxima tentativa descobre a revogação antes de reservar.
-  if (envio.motivo === 'gmail_reconectar') salvarToken({ ...carregarToken(tokenEm), expiraEm: 0 }, tokenEm)
+  if (envio.motivo === 'gmail_reconectar') {
+    const guardado = carregarToken(tokenEm)
+    try {
+      if (guardado) salvarToken({ ...guardado, expiraEm: 0 }, tokenEm)
+    } catch {
+      // O resultado da tentativa importa mais do que este ajuste.
+    }
+  }
   return { enviado: resultado === 'enviado', ...envio, contatoId: contato.id, resultado, registrado }
 }
 

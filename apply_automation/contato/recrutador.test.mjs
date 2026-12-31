@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -150,6 +150,42 @@ test('401 e 403 no envio registram falha_confirmada e forçam renovar o token', 
     assert.equal(registrado(), 'falha_confirmada')
     assert.equal(carregarToken(tokenEm).expiraEm, 0)
   }
+})
+
+test('403 por limite do Google não manda reconectar', async () => {
+  const { dados, registrado } = ambiente()
+  const fetchImpl = async (url, opcoes) => {
+    const resposta = await dados.fetchImpl(url, opcoes)
+    return url.includes('gmail') ? Response.json({ error: { errors: [{ reason: 'userRateLimitExceeded' }] } }, { status: 403 }) : resposta
+  }
+  const resultado = await enviarContato({ ...dados, fetchImpl })
+  assert.equal(resultado.motivo, 'gmail_403')
+  assert.equal(resultado.orientacao, undefined)
+  assert.equal(registrado(), 'falha_confirmada')
+})
+
+test('desconectar no meio do caminho não traz o token de volta', async () => {
+  const vencido = { refreshToken: 'refresh-secreto', accessToken: 'velho', expiraEm: 0 }
+  /** @type {Array<[string, Record<string, any>, string]>} */
+  const casos = [
+    ['oauth2', { token: vencido }, 'gmail_desconectado'],
+    ['gmail', { gmail: 401 }, 'gmail_reconectar'],
+  ]
+  for (const [rota, opcoes, motivo] of casos) {
+    const { dados, tokenEm } = ambiente(opcoes)
+    const fetchImpl = async (url, pedido) => {
+      if (url.includes(rota)) rmSync(tokenEm)
+      return dados.fetchImpl(url, pedido)
+    }
+    assert.equal((await enviarContato({ ...dados, fetchImpl })).motivo, motivo)
+    assert.equal(carregarToken(tokenEm), null)
+  }
+})
+
+test('robô fora da conta não chama ninguém', async () => {
+  const { dados, pedidos } = ambiente()
+  assert.deepEqual(await enviarContato({ ...dados, credencialEm: `${dados.credencialEm}.nao-existe` }), { enviado: false, motivo: 'robo_desconectado' })
+  assert.equal(pedidos.length, 0)
 })
 
 test('cada falha do Gmail vira o estado certo, com uma só chamada de envio', async () => {

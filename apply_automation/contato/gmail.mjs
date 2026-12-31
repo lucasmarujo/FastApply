@@ -103,6 +103,8 @@ export async function obterAccessToken({ clientId, clientSecret, caminho = camin
     { client_id: clientId, client_secret: clientSecret, refresh_token: token.refreshToken, grant_type: 'refresh_token' },
     fetchImpl,
   )
+  // Desconectou enquanto o Google respondia: gravar traria o acesso de volta.
+  if (carregarToken(caminho)?.refreshToken !== token.refreshToken) return null
   const renovado = {
     refreshToken: dados.refresh_token ?? token.refreshToken,
     accessToken: dados.access_token,
