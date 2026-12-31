@@ -160,6 +160,7 @@ A contagem também fica na memória de cada processo: com mais de uma cópia da 
 | `cmd/api/` | O começo do programa: lê a configuração e liga as peças |
 | `internal/app/` | Monta as rotas a partir da configuração |
 | `internal/application/` | Candidaturas: criar, listar, mudar de etapa, anotar e arquivar |
+| `internal/ats/` | Nota de ATS do currículo: as regras, o cálculo e os casos de teste divididos com o robô |
 | `internal/auth/` | Login, sessões, robôs conectados e a proteção das rotas |
 | `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências e o envio em segundo plano |
 | `internal/cookie/` | Cookies da sessão e das tentativas de login e de conexão |
@@ -185,6 +186,15 @@ Cada assunto novo ganha a própria pasta em `internal/`, com os testes ao lado d
 ```sh
 docker run --rm -v "$(pwd):/src" -w /src sqlc/sqlc:1.31.1 generate
 ```
+
+### Mudar a nota do currículo
+
+A nota oficial é a de `ats.Evaluate`, em `internal/ats/`. Ela recebe o `.tex` e as palavras que cada vaga pede, e devolve a nota em décimos (59 é 5,9), a faixa, os critérios, o que falta e a versão das regras. Ainda não há rota para ela.
+
+- As regras, com pesos, limites e textos, ficam em `rubric.json`. **Mudou uma regra ou o cálculo, mude a `versao`.**
+- O robô lê o mesmo arquivo e refaz a conta em `apply_automation/curriculo/ats.mjs`. Mude os dois juntos.
+- Os casos de `cases.json` rodam nos testes da API e do robô, com a mesma resposta esperada. Atualize-os conferindo cada nota.
+- As expressões regulares precisam valer igual em Go e em JavaScript: evite `\s`, `\w` e lookaround.
 
 ### Mudar uma rota
 

@@ -1,0 +1,1502 @@
+[
+  {
+    "nome": "currículo vazio",
+    "tex": " \n\t",
+    "vagas": [
+      [
+        "Go"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 0,
+      "faixa": "sem_curriculo",
+      "criterios": [],
+      "presentes": [],
+      "lacunas": [
+        {
+          "palavra": "Go",
+          "vagas": 1
+        }
+      ],
+      "falta": [
+        "Falta o currículo."
+      ]
+    }
+  },
+  {
+    "nome": "só comentário e comandos",
+    "tex": "% Ana Souza\n\\documentclass{article}\n\\begin{document}\\end{document}",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 0,
+      "faixa": "sem_curriculo",
+      "criterios": [],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Falta o currículo."
+      ]
+    }
+  },
+  {
+    "nome": "sem vagas para comparar",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | +55 (11) 91234-5678 | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\n\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 95,
+      "faixa": "passa_bem",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "26 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "26 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "nota 5,9",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\n\n\\end{document}\n",
+    "vagas": [
+      [
+        "Go"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 59,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 2,
+          "maximo": 35,
+          "dica": "Faltam: Rust. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 7,
+          "maximo": 10,
+          "dica": "Falta: telefone."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "23 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "Go",
+          "vagas": 1
+        }
+      ],
+      "lacunas": [
+        {
+          "palavra": "Rust",
+          "vagas": 16
+        }
+      ],
+      "falta": [
+        "Faltam: Rust. Só coloque o que for verdade.",
+        "Falta: telefone.",
+        "23 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "nota 6,0",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | +55 (11) 91234-5678 | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\n\n\\end{document}\n",
+    "vagas": [
+      [
+        "Rust"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 60,
+      "faixa": "passa_raspando",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 0,
+          "maximo": 35,
+          "dica": "Faltam: Rust. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "26 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [
+        {
+          "palavra": "Rust",
+          "vagas": 1
+        }
+      ],
+      "falta": [
+        "Faltam: Rust. Só coloque o que for verdade.",
+        "26 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "nota 7,9",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | +55 (11) 91234-5678 | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\n\n\\end{document}\n",
+    "vagas": [
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 79,
+      "faixa": "passa_raspando",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 19,
+          "maximo": 35,
+          "dica": "Faltam: Rust. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "26 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "Go",
+          "vagas": 6
+        }
+      ],
+      "lacunas": [
+        {
+          "palavra": "Rust",
+          "vagas": 5
+        }
+      ],
+      "falta": [
+        "Faltam: Rust. Só coloque o que for verdade.",
+        "26 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "nota 8,0",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | +55 (11) 91234-5678 | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\n\n\\end{document}\n",
+    "vagas": [
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Go"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ],
+      [
+        "Rust"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 80,
+      "faixa": "passa_bem",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 20,
+          "maximo": 35,
+          "dica": "Faltam: Rust. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "26 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "Go",
+          "vagas": 4
+        }
+      ],
+      "lacunas": [
+        {
+          "palavra": "Rust",
+          "vagas": 3
+        }
+      ],
+      "falta": [
+        "Faltam: Rust. Só coloque o que for verdade.",
+        "26 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "nota 10,0",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | +55 (11) 91234-5678 | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\npalavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra\n\\end{document}\n",
+    "vagas": [
+      [
+        "Go",
+        "Docker"
+      ],
+      [
+        "go"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 100,
+      "faixa": "passa_bem",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Cobre tudo o que suas vagas pedem."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 5,
+          "maximo": 5,
+          "dica": "276 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "Go",
+          "vagas": 2
+        },
+        {
+          "palavra": "Docker",
+          "vagas": 1
+        }
+      ],
+      "lacunas": [],
+      "falta": []
+    }
+  },
+  {
+    "nome": "metade do peso arredonda para cima",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nana@exemplo.com | +55 (11) 91234-5678 | \\href{https://github.com/ana}{GitHub}\n\\section{Resumo}\nDesenvolvedora.\n\\section*{Experiência}\n\\begin{itemize}\n\\item Reduzi custos em 30\\%\n\\item Cuidei de APIs em Go\n\\end{itemize}\n\\section{Formação}\nComputação\n\\section{Habilidades}\nGo e Docker\n\n\\end{document}\n",
+    "vagas": [
+      [
+        "Go"
+      ],
+      [
+        "Rust"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 78,
+      "faixa": "passa_raspando",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 18,
+          "maximo": 35,
+          "dica": "Faltam: Rust. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 2 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "26 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "Go",
+          "vagas": 1
+        }
+      ],
+      "lacunas": [
+        {
+          "palavra": "Rust",
+          "vagas": 1
+        }
+      ],
+      "falta": [
+        "Faltam: Rust. Só coloque o que for verdade.",
+        "26 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "palavra inteira, sem confundir Java, C e C++",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nUso JavaScript, C++, C\\#, Node.js e .NET.\n\\end{document}\n",
+    "vagas": [
+      [
+        "Java",
+        "C",
+        "C++",
+        "C#",
+        "Node.js",
+        ".NET",
+        "JavaScript"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 35,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 25,
+          "maximo": 35,
+          "dica": "Faltam: Java, C. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "7 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "C++",
+          "vagas": 1
+        },
+        {
+          "palavra": "C#",
+          "vagas": 1
+        },
+        {
+          "palavra": "Node.js",
+          "vagas": 1
+        },
+        {
+          "palavra": ".NET",
+          "vagas": 1
+        },
+        {
+          "palavra": "JavaScript",
+          "vagas": 1
+        }
+      ],
+      "lacunas": [
+        {
+          "palavra": "Java",
+          "vagas": 1
+        },
+        {
+          "palavra": "C",
+          "vagas": 1
+        }
+      ],
+      "falta": [
+        "Faltam: Java, C. Só coloque o que for verdade.",
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "7 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "acento, caixa e espaço não mudam a palavra, e a mais pedida vem antes",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nMensageria e  Integração\ncontínua\n\\end{document}\n",
+    "vagas": [
+      [
+        "Kafka",
+        "integracao  continua"
+      ],
+      [
+        "MENSAGERIA",
+        "AWS"
+      ],
+      [
+        "Integração Contínua",
+        "aws",
+        "  ",
+        "Scala",
+        "Elixir",
+        "Ruby"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 22,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 12,
+          "maximo": 35,
+          "dica": "Faltam: AWS, Kafka, Scala. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "4 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "integracao continua",
+          "vagas": 2
+        },
+        {
+          "palavra": "MENSAGERIA",
+          "vagas": 1
+        }
+      ],
+      "lacunas": [
+        {
+          "palavra": "AWS",
+          "vagas": 2
+        },
+        {
+          "palavra": "Kafka",
+          "vagas": 1
+        },
+        {
+          "palavra": "Scala",
+          "vagas": 1
+        },
+        {
+          "palavra": "Elixir",
+          "vagas": 1
+        },
+        {
+          "palavra": "Ruby",
+          "vagas": 1
+        }
+      ],
+      "falta": [
+        "Faltam: AWS, Kafka, Scala. Só coloque o que for verdade.",
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "4 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "comentário não conta, porcentagem escapada conta",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\n% \\section{Resumo} ana@exemplo.com\n\\item Cresci 5\\% ao mês\n\\item Ajudei o time % 90 pessoas\n\\item Liderei\n\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 58,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 13,
+          "maximo": 20,
+          "dica": "1 de 3 itens têm número. Mire em metade ou mais."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "8 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "1 de 3 itens têm número. Mire em metade ou mais.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "8 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "modelo com \\header e fim de linha do Windows",
+    "tex": "\\documentclass{article}\r\n\\input{glyphtounicode}\r\n\\begin{document}\r\n\\header{Summary}\r\nx\r\n\\header{Experience}\r\nx\r\n\\header{Education}\r\nx\r\n\\header{Skills}\r\nx\r\n\\end{document}\r\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 65,
+      "faixa": "passa_raspando",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "Todas as seções foram achadas."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "8 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "8 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "contato antes do documento",
+    "tex": "\\documentclass{article}\n\\email{ana@exemplo.com}\n\\phone{11 91234 5678}\n\\newcommand{\\rede}{linkedin.com/in/ana}\n\\begin{document}\nAna\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 51,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "E-mail, telefone e links no lugar."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 6,
+          "maximo": 10,
+          "dica": "Para melhorar: adicione \\input{glyphtounicode} para o robô copiar o texto certo."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "1 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Para melhorar: adicione \\input{glyphtounicode} para o robô copiar o texto certo.",
+        "1 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "período de anos não é telefone",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nEmpresa 2019 - 2021\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 45,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "4 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "4 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "imagem, colunas e sem mapa de letras",
+    "tex": "\\documentclass{article}\n\\begin{document}\n\\includegraphics{foto}\n\\begin{multicols}{2}Ana\\end{multicols}\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 35,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Para melhorar: tire a imagem; use uma coluna só; adicione \\input{glyphtounicode} para o robô copiar o texto certo."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "3 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "Para melhorar: tire a imagem; use uma coluna só; adicione \\input{glyphtounicode} para o robô copiar o texto certo.",
+        "3 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "limites do tamanho: 249 palavras",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\npalavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 45,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "249 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "249 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "limites do tamanho: 1000 palavras",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\npalavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 50,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 5,
+          "maximo": 5,
+          "dica": "1000 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub."
+      ]
+    }
+  },
+  {
+    "nome": "limites do tamanho: 1001 palavras",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\npalavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra palavra\n\\end{document}\n",
+    "vagas": [],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 45,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Ainda não há vagas para comparar."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "1001 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "1001 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "LaTeX quebrado",
+    "tex": "\\item{ \\section{ \\begin{ 100% \\",
+    "vagas": [
+      [
+        "Go"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 26,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 0,
+          "maximo": 35,
+          "dica": "Faltam: Go. Só coloque o que for verdade."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 20,
+          "maximo": 20,
+          "dica": "1 de 1 itens têm número."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 6,
+          "maximo": 10,
+          "dica": "Para melhorar: adicione \\input{glyphtounicode} para o robô copiar o texto certo."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "1 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [],
+      "lacunas": [
+        {
+          "palavra": "Go",
+          "vagas": 1
+        }
+      ],
+      "falta": [
+        "Faltam: Go. Só coloque o que for verdade.",
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "Para melhorar: adicione \\input{glyphtounicode} para o robô copiar o texto certo.",
+        "1 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  },
+  {
+    "nome": "espaços e letras fora do comum",
+    "tex": "\\documentclass{article}\n\\input{glyphtounicode}\n\\begin{document}\nAna Souza São Paulo 😀 GO﻿fim\n\\end{document}\n",
+    "vagas": [
+      [
+        "go",
+        "😀",
+        "São Paulo"
+      ]
+    ],
+    "esperado": {
+      "versao": "ats-1",
+      "nota": 45,
+      "faixa": "precisa_de_ajuste",
+      "criterios": [
+        {
+          "id": "palavras",
+          "nome": "Palavras que as vagas pedem",
+          "pontos": 35,
+          "maximo": 35,
+          "dica": "Cobre tudo o que suas vagas pedem."
+        },
+        {
+          "id": "secoes",
+          "nome": "Seções com nome padrão",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Crie a seção: Resumo, Experiência, Formação, Habilidades."
+        },
+        {
+          "id": "resultados",
+          "nome": "Resultados com número",
+          "pontos": 0,
+          "maximo": 20,
+          "dica": "Use \\item para listar o que você fez."
+        },
+        {
+          "id": "contato",
+          "nome": "Contato fácil de achar",
+          "pontos": 0,
+          "maximo": 10,
+          "dica": "Falta: e-mail, telefone, LinkedIn ou GitHub."
+        },
+        {
+          "id": "leitura",
+          "nome": "Arquivo fácil de ler",
+          "pontos": 10,
+          "maximo": 10,
+          "dica": "Nada atrapalha a leitura."
+        },
+        {
+          "id": "tamanho",
+          "nome": "Tamanho",
+          "pontos": 0,
+          "maximo": 5,
+          "dica": "7 palavras. O bom fica entre 250 e 1000."
+        }
+      ],
+      "presentes": [
+        {
+          "palavra": "go",
+          "vagas": 1
+        },
+        {
+          "palavra": "😀",
+          "vagas": 1
+        },
+        {
+          "palavra": "São Paulo",
+          "vagas": 1
+        }
+      ],
+      "lacunas": [],
+      "falta": [
+        "Crie a seção: Resumo, Experiência, Formação, Habilidades.",
+        "Use \\item para listar o que você fez.",
+        "Falta: e-mail, telefone, LinkedIn ou GitHub.",
+        "7 palavras. O bom fica entre 250 e 1000."
+      ]
+    }
+  }
+]

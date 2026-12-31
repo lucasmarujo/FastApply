@@ -14,6 +14,7 @@ Núcleo da candidatura automática do FastApply. Só o motor: sem LP, sem plataf
 | `vagas/adiar.mjs`           | Lista de vagas adiadas (captcha, pergunta aberta) com as respostas prontas                                                                               |
 | `conta/robo.mjs`            | Liga o robô à conta do FastApply com um código e pede à API a autorização para escrever a um recrutador                                                  |
 | `curriculo/camaleao.mjs`    | Currículo camaleão: reescreve o `.tex` base para a vaga com um agente, valida que nada foi inventado (contra `fatos.txt`) e compila o PDF com o Tectonic |
+| `curriculo/ats.mjs`         | Nota de ATS do currículo, auxiliar, com as mesmas regras e casos de teste da API (`backend/internal/ats/`)                                               |
 | `navegador/`                | `nav`: agent-browser com perfil persistente do Chrome por serviço; `tela-*`: tela remota (noVNC) para login e captcha                                    |
 | `AGENTS.md`                 | Como trabalhar no robô: peças, comandos, rotina de busca e de candidatura e as regras do produto                                                         |
 | `docs/`                     | Notas do currículo camaleão e do navegador                                                                                                               |

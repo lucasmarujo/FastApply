@@ -1,0 +1,70 @@
+{
+  "versao": "ats-1",
+  "faixas": [
+    { "id": "passa_bem", "minimo": 80 },
+    { "id": "passa_raspando", "minimo": 60 },
+    { "id": "precisa_de_ajuste", "minimo": 0 }
+  ],
+  "semCurriculo": { "faixa": "sem_curriculo", "dica": "Falta o currículo." },
+  "palavras": {
+    "nome": "Palavras que as vagas pedem",
+    "peso": 35,
+    "mostrar": 3,
+    "certo": "Cobre tudo o que suas vagas pedem.",
+    "falta": "Faltam: {faltam}. Só coloque o que for verdade.",
+    "semVagas": "Ainda não há vagas para comparar."
+  },
+  "secoes": {
+    "nome": "Seções com nome padrão",
+    "peso": 20,
+    "titulo": "\\\\(?:section|subsection|cvsection|header)\\*?\\{([^}]*)\\}",
+    "itens": [
+      { "nome": "Resumo", "padrao": "\\b(resumo|summary|perfil|profile|sobre|about)\\b" },
+      { "nome": "Experiência", "padrao": "\\b(experiencia|experience|employment)\\b" },
+      { "nome": "Formação", "padrao": "\\b(formacao|educacao|education)\\b" },
+      { "nome": "Habilidades", "padrao": "\\b(habilidades|competencias|skills|tecnologias)\\b" }
+    ],
+    "certo": "Todas as seções foram achadas.",
+    "falta": "Crie a seção: {faltam}."
+  },
+  "resultados": {
+    "nome": "Resultados com número",
+    "peso": 20,
+    "metaPorCento": 50,
+    "item": "\\\\(?:item|resumeItem)\\b",
+    "certo": "{comNumero} de {total} itens têm número.",
+    "falta": "{comNumero} de {total} itens têm número. Mire em metade ou mais.",
+    "semItens": "Use \\item para listar o que você fez."
+  },
+  "contato": {
+    "nome": "Contato fácil de achar",
+    "peso": 10,
+    "itens": [
+      { "nome": "e-mail", "padrao": "[a-z0-9_.+-]+@[a-z0-9_-]+\\.[a-z0-9_.]+" },
+      { "nome": "telefone", "padrao": "[0-9](?:[ ().-]{0,3}[0-9]){9,}" },
+      { "nome": "LinkedIn ou GitHub", "padrao": "linkedin\\.com|github\\.com" }
+    ],
+    "certo": "E-mail, telefone e links no lugar.",
+    "falta": "Falta: {faltam}."
+  },
+  "leitura": {
+    "nome": "Arquivo fácil de ler",
+    "peso": 10,
+    "desconto": 4,
+    "problemas": [
+      { "padrao": "\\\\includegraphics", "quando": "tem", "dica": "tire a imagem" },
+      { "padrao": "\\\\begin\\{(multicols|paracol|minipage)\\}", "quando": "tem", "dica": "use uma coluna só" },
+      { "padrao": "glyphtounicode|fontspec|cmap", "quando": "nao_tem", "dica": "adicione \\input{glyphtounicode} para o robô copiar o texto certo" }
+    ],
+    "certo": "Nada atrapalha a leitura.",
+    "falta": "Para melhorar: {problemas}."
+  },
+  "tamanho": {
+    "nome": "Tamanho",
+    "peso": 5,
+    "minimo": 250,
+    "maximo": 1000,
+    "certo": "{total} palavras. O bom fica entre {minimo} e {maximo}.",
+    "falta": "{total} palavras. O bom fica entre {minimo} e {maximo}."
+  }
+}

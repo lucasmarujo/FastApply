@@ -3,9 +3,9 @@ name: Robô
 on:
   push:
     branches: [main]
-    paths: ['apply_automation/**', 'biome.jsonc', '.github/workflows/robo.yml']
+    paths: ['apply_automation/**', 'backend/internal/ats/**', 'biome.jsonc', '.github/workflows/robo.yml']
   pull_request:
-    paths: ['apply_automation/**', 'biome.jsonc', '.github/workflows/robo.yml']
+    paths: ['apply_automation/**', 'backend/internal/ats/**', 'biome.jsonc', '.github/workflows/robo.yml']
 
 permissions:
   contents: read
