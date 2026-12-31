@@ -32,7 +32,14 @@ function NoDialogo({ titulo, aviso, onConfirmar, className }: Props) {
             <Botao tipo="fantasma" onClick={fechar} className="max-[359px]:px-4">
               Deixar ligado
             </Botao>
-            <Botao tipo="perigo" onClick={onConfirmar} className="max-[359px]:px-4">
+            <Botao
+              tipo="perigo"
+              onClick={() => {
+                fechar()
+                onConfirmar()
+              }}
+              className="max-[359px]:px-4"
+            >
               Desconectar
             </Botao>
           </div>
@@ -59,7 +66,14 @@ function NoCartao({ aviso, onConfirmar, className }: Props) {
     <div className="w-full rounded-bloco bg-texto-sobre-cor p-4 text-neutro-branco">
       <p className="mb-3 texto-legenda">{aviso}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onConfirmar} className={cn(BOTAO, 'bg-status-coral text-texto-sobre-cor')}>
+        <button
+          type="button"
+          onClick={() => {
+            setCerteza(false)
+            onConfirmar()
+          }}
+          className={cn(BOTAO, 'bg-status-coral text-texto-sobre-cor')}
+        >
           Desconectar
         </button>
         <button ref={ficar} type="button" onClick={() => setCerteza(false)} className={cn(BOTAO, 'bg-neutro-branco text-texto-sobre-cor')}>

@@ -36,7 +36,7 @@ Dados do usuário em `dados/` (ignorado pelo git): `curriculos/base/*.tex`, `cur
 
 ## Conectar à sua conta
 
-Com um código de conexão da sua conta do FastApply (ele vale por 10 minutos), rode:
+No portal, abra **Integrações** e gere um código (ele vale por 10 minutos). Depois, rode:
 
 ```sh
 node --env-file-if-exists=.env conta/robo.mjs conectar CODIGO "Notebook de casa"
@@ -45,7 +45,7 @@ node --env-file-if-exists=.env conta/robo.mjs ligar
 
 `ligar` avisa a cada 30 segundos que o robô está no ar, até você apertar `Ctrl+C`. `status` confere a conexão uma vez. A credencial fica só neste computador, em `dados/robo-credencial.json`: trate como uma senha. Para usar outra cópia da API, mude `FASTAPPLY_URL` no `.env` e conecte de novo.
 
-A tela do portal que gera o código ainda não existe. Para desenvolver, suba a API na sua máquina, entre, e gere o código em http://localhost:8080/docs, na rota `POST /v1/robot-devices/pairing-codes`.
+Para desenvolver, suba tudo com `make up`, entre em http://localhost:5173 e gere o código em **Integrações**. No `.env` do robô, use `FASTAPPLY_URL=http://localhost:8080`.
 
 ## Sua configuração
 

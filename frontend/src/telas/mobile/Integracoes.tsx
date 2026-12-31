@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CartaoGoogle } from '@/componentes/integracoes/CartaoGoogle'
 import { ArrumarLogin, LimitePorDia, Parear } from '@/componentes/integracoes/CartaoRobo'
 import { Desconectar } from '@/componentes/integracoes/Desconectar'
+import { RobosDaConta } from '@/componentes/integracoes/RobosDaConta'
 import { Pagina } from '@/componentes/mobile/Pagina'
 import { Botao } from '@/componentes/ui/Botao'
 import { Chip } from '@/componentes/ui/Chip'
@@ -13,6 +14,20 @@ import { useLoja } from '@/estado/loja'
 
 /** Integrações no mobile (M10): o robô, a agenda e uma linha por conta. Tocar na conta abre os ajustes dela. */
 export default function Integracoes() {
+  return useLoja((s) => s.demonstracao) ? <Demonstracao /> : <DaConta />
+}
+
+function DaConta() {
+  return (
+    <Pagina titulo="Integrações" resumo="Ligue o robô do seu computador." voltar>
+      <div className="grid gap-3">
+        <RobosDaConta />
+      </div>
+    </Pagina>
+  )
+}
+
+function Demonstracao() {
   const conectado = useIntegracoes((s) => s.roboConectado)
   const google = useIntegracoes((s) => s.google.conectado)
   return (
