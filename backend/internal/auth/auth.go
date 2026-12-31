@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -45,9 +46,12 @@ type Auth struct {
 	attempts *attempts
 	pairings *attempts
 	requests *requests
-	limits   Limits
-	sameSite func(http.Handler) http.Handler
-	log      *slog.Logger
+	exports  chan struct{}
+	// exporting has the accounts with an export running, so that one person cannot take every place.
+	exporting sync.Map
+	limits    Limits
+	sameSite  func(http.Handler) http.Handler
+	log       *slog.Logger
 }
 
 func New(cfg Config, provider Provider, pool *pgxpool.Pool, log *slog.Logger) *Auth {
@@ -68,6 +72,7 @@ func New(cfg Config, provider Provider, pool *pgxpool.Pool, log *slog.Logger) *A
 		attempts: newAttempts(time.Now),
 		pairings: newAttempts(time.Now),
 		requests: newRequests(time.Now),
+		exports:  make(chan struct{}, maxExports),
 		limits:   limits,
 		sameSite: trustedOrigins(cfg.PublicURL, cfg.PortalURL),
 		log:      log,
@@ -80,6 +85,8 @@ func (a *Auth) Routes() []servidor.Route {
 		{Pattern: "GET " + CallbackPath, Handler: a.limitOrigin(a.limitAttempts(a.attempts, a.callback))},
 		{Pattern: "POST /v1/auth/logout", Handler: a.sameSite(a.withSession(noLimit, a.logout))},
 		{Pattern: "GET /v1/account", Handler: a.requireSession(a.account)},
+		{Pattern: "GET /v1/account/export", Handler: a.Protect(a.exportAccount)},
+		{Pattern: "DELETE /v1/account", Handler: a.Protect(a.deleteAccount)},
 		{Pattern: "GET /v1/sessions", Handler: a.requireSession(a.listSessions)},
 		{Pattern: "DELETE /v1/sessions/{id}", Handler: a.sameSite(a.withSession(a.limitEnding, a.endSession))},
 		{Pattern: "POST " + robotsPath + "/pairing-codes", Handler: a.Protect(a.createPairingCode)},

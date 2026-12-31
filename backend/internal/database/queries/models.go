@@ -6,6 +6,8 @@ package queries
 
 import (
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Account struct {
@@ -40,6 +42,12 @@ type ApplicationStage struct {
 	Position      int32
 	Stage         string
 	EnteredAt     time.Time
+}
+
+type AuditLog struct {
+	Event  string
+	Result string
+	Day    pgtype.Date
 }
 
 type GoogleCalendar struct {

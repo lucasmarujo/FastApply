@@ -45,8 +45,8 @@ func (a *Auth) callback(w http.ResponseWriter, r *http.Request) {
 	token, failure := a.login(w, r)
 	if failure != "" {
 		a.log.InfoContext(r.Context(), "login recusado", "motivo", failure)
-		if failure.counts() {
-			a.attempts.fail(a.origin(r))
+		if failure.counts() && a.attempts.fail(a.origin(r)) {
+			a.recordBlock(r.Context())
 		}
 		http.Redirect(w, r, a.portalURL(failure), http.StatusFound)
 		return

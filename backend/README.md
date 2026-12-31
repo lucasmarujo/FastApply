@@ -49,6 +49,15 @@ Duas regras evitam perder dados. Quem chama a API precisa seguir as duas, nas ca
 
 Uma entrevista guarda o `inicio` como instante, em milissegundos, e o `fuso` em que a pessoa marcou, com nome IANA, como `America/Sao_Paulo`. A consulta por período traz as entrevistas que tocam o período, sem as canceladas.
 
+### Exportar os dados e apagar a conta
+
+- `GET /v1/account/export` baixa um JSON com tudo o que a conta tem, sem hashes, credenciais ou segredos. O arquivo é enviado aos poucos; se algo falhar no meio, a conexão cai, para ele não parecer completo. Cada conta baixa uma vez de cada vez, e cada cópia da API atende duas exportações juntas; acima disso, a resposta é 429.
+- `DELETE /v1/account`, com o corpo `{"confirmacao":"APAGAR"}`, apaga na hora a conta e tudo ligado a ela. Os eventos já enviados ficam na agenda do Google, e a pessoa tira o acesso em https://myaccount.google.com/connections.
+
+**Auditoria** ([ADR-0016](../docs/adr/0016-lgpd-exclusao-auditoria-e-backup.md)): a tabela `audit_log` guarda só o tipo do evento (conta apagada, robô conectado, robô desconectado ou bloqueio por tentativas), o resultado e o dia, sem nada que diga quem foi. A finalidade é a segurança, e o prazo é de **90 dias**: a API apaga os mais antigos ao subir e uma vez por dia.
+
+Uma tabela nova ligada à conta precisa entrar na exportação ou na lista das deixadas de fora, em `internal/auth/account_test.go`.
+
 ### Contato com recrutadores
 
 A pessoa cuida das preferências (`/v1/recruiter-contacts/settings`) e vê o histórico (`/v1/recruiter-contacts`). O robô, depois de [conectado](#conectar-um-robô), usa duas rotas:
@@ -180,7 +189,7 @@ Cada assunto novo ganha a própria pasta em `internal/`, com os testes ao lado d
 
 1. Crie uma migração nova em `internal/database/migrations/`, com o próximo número. Nunca mude uma que já está na `main`.
 2. Escreva a consulta em `internal/database/queries/*.sql`.
-3. Gere o código Go com o [sqlc](https://sqlc.dev/). Os arquivos `.go` dessa pasta são gerados: não mude na mão.
+3. Gere o código Go com o [sqlc](https://sqlc.dev/). Os arquivos `*.sql.go`, `db.go` e `models.go` dessa pasta são gerados: não mude na mão. O `export.go`, que lê a exportação linha por linha, é escrito à mão.
 
 ```sh
 docker run --rm -v "$(pwd):/src" -w /src sqlc/sqlc:1.31.1 generate

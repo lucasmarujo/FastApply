@@ -9,11 +9,13 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	"github.com/joho/godotenv"
 
 	"github.com/lucasmarujo/FastApply/backend/internal/app"
+	"github.com/lucasmarujo/FastApply/backend/internal/auth"
 	"github.com/lucasmarujo/FastApply/backend/internal/config"
 	"github.com/lucasmarujo/FastApply/backend/internal/database"
 	"github.com/lucasmarujo/FastApply/backend/internal/servidor"
@@ -56,15 +58,13 @@ func executar() error {
 	}
 
 	api := app.New(cfg, pool, registro)
-	// The sync stops with the server and finishes its call to Google before the pool closes.
+	// The tasks stop with the server; the sync finishes its call to Google before the pool closes.
 	background, pararTarefas := context.WithCancel(ctx)
-	terminou := make(chan struct{})
-	go func() {
-		defer close(terminou)
-		api.Calendar.Run(background)
-	}()
+	var tarefas sync.WaitGroup
+	tarefas.Go(func() { api.Calendar.Run(background) })
+	tarefas.Go(func() { auth.CleanAuditLog(background, pool, registro) })
 	err = servidor.Executar(ctx, servidor.Novo(registro, api.Routes...), ouvinte, registro)
 	pararTarefas()
-	<-terminou
+	tarefas.Wait()
 	return err
 }

@@ -47,7 +47,8 @@ func (a *attempts) blockedFor(origin netip.Prefix) time.Duration {
 	return 0
 }
 
-func (a *attempts) fail(origin netip.Prefix) {
+// fail reports whether this failure started a block.
+func (a *attempts) fail(origin netip.Prefix) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := a.now()
@@ -61,8 +62,12 @@ func (a *attempts) fail(origin netip.Prefix) {
 	found.times = append(found.times, now)
 	if len(found.times) >= maxFailures {
 		found.times = nil
+		// Requests already under way may reach the limit again during the block.
+		started := !found.blockedUntil.After(now)
 		found.blockedUntil = now.Add(blockDuration)
+		return started
 	}
+	return false
 }
 
 func (a *attempts) succeed(origin netip.Prefix) {
