@@ -39,6 +39,7 @@ function Lista() {
   const titulo = useRef<HTMLHeadingElement>(null)
   const tentarDeNovo = () => {
     useIntegracoes.setState({ erroDaLista: null })
+    titulo.current?.focus() // o botão some junto com o erro
     void listarRobos()
   }
   return (
@@ -94,6 +95,7 @@ function Linha({ robo: { id, nome, versao, online }, aoRemover }: { robo: Robo; 
         </div>
         <Desconectar
           titulo={`Desconectar ${nome}?`}
+          rotulo={`Desconectar ${nome}`}
           aviso={`${nome} perde o acesso à sua conta na hora. Para voltar, será preciso um código novo.`}
           onConfirmar={() => void remover(id).then((saiu) => saiu && aoRemover())}
         />

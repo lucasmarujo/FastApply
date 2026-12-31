@@ -128,7 +128,7 @@ describe.each([
     api.GET = () => json(200, [casa])
     await montar(Tela)
     const confirmar = async () => {
-      await clicar('Desconectar')
+      await clicar('Desconectar Notebook de casa')
       expect(pedidos('DELETE')).toBe(0 + falhas)
       const area = largo ? screen : within(screen.getByRole('dialog', { name: 'Desconectar Notebook de casa?' }))
       fireEvent.click(area.getByRole('button', { name: 'Desconectar' }))
@@ -141,12 +141,14 @@ describe.each([
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível desconectar. Erro no servidor.')
     expect(screen.getByRole('listitem', { name: 'Notebook de casa' })).toBeInTheDocument()
+    if (largo) expect(screen.getByRole('button', { name: 'Desconectar Notebook de casa' })).toHaveFocus()
 
     api.DELETE = () => json(204)
     api.GET = () => json(200, [])
     await confirmar()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
     expect(screen.getByText('Nenhum robô conectado ainda.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Seus robôs' })).toHaveFocus()
     expect(buscar).toHaveBeenCalledWith('/v1/robot-devices/1', expect.objectContaining({ method: 'DELETE' }))
   })
 })
@@ -212,6 +214,7 @@ it('não mostra nada da conta anterior, nem com a resposta atrasada', async () =
   api = { GET: atrasar, POST: atrasar, DELETE: atrasar }
   await passar(INTERVALO_DA_LISTA)
   await clicar('Gerar outro código')
+  const remocao = useIntegracoes.getState().removerRobo('1')
   act(() => {
     useIntegracoes.getState().reiniciar()
     useLoja.getState().definirConta('b')
@@ -220,9 +223,35 @@ it('não mostra nada da conta anterior, nem com a resposta atrasada', async () =
   expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   pendentes[0](json(200, [casa]))
   pendentes[1](codigo())
+  pendentes[2](json(204))
+  expect(await remocao).toBe(false)
   await passar()
   expect(useIntegracoes.getState()).toMatchObject({ robos: null, convite: null, erroDaLista: null, erroDoCodigo: null })
   expect(screen.queryByText('K7QMR2XD')).not.toBeInTheDocument()
+})
+
+it('com o relógio do computador adiantado, o código novo não nasce vencido', async () => {
+  api.POST = () => json(201, { codigo: 'K7QMR2XD', expira_em: new Date(AGORA - 60_000).toISOString() })
+  await montar()
+  await clicar('Gerar código')
+  expect(screen.getByText(/Vale por 10:00/)).toBeInTheDocument()
+})
+
+it('robô que já saiu da conta some da lista, mesmo com uma leitura antiga no caminho', async () => {
+  api.GET = () => json(200, [casa])
+  await montar()
+  let responder: (resposta: Response) => void = () => {}
+  api.GET = () =>
+    new Promise<Response>((resolve) => {
+      responder = resolve
+    })
+  await passar(INTERVALO_DA_LISTA)
+  const antiga = responder
+  api.DELETE = () => json(404, { detail: 'Robô não encontrado.' })
+  await act(() => useIntegracoes.getState().removerRobo('1'))
+  antiga(json(200, [casa]))
+  await passar()
+  expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
 })
 
 it('na demonstração continua o robô simulado, sem chamar a API', async () => {

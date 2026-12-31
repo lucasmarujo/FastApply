@@ -7,6 +7,9 @@ import { useLoja } from './loja'
 export const LEMBRETES = ['10', '30', '60'] as const
 export type Lembrete = (typeof LEMBRETES)[number]
 
+/** O prazo do contrato, contado da chegada do código: com o relógio do computador errado, `expira_em` erraria junto. */
+const VALIDADE_DO_CODIGO = 10 * 60_000
+
 type Google = { conectado: boolean; enviarEntrevistas: boolean; lerConvites: boolean; lembrete: Lembrete; sincronizadoEm: number | null }
 
 /** O código em uso e os robôs que já existiam quando ele foi gerado. Só em memória: nunca vai para o navegador nem para log. */
@@ -102,9 +105,9 @@ export const useIntegracoes = create<Integracoes>((set, get) => ({
     const { signal } = escopoConta
     set({ gerando: true, erroDoCodigo: null })
     try {
-      const { codigo, expira_em } = await gerarCodigoDoRobo(signal)
-      const expiraEm = Date.parse(expira_em)
-      if (typeof codigo !== 'string' || Number.isNaN(expiraEm)) throw new Error('Resposta inválida da API')
+      const { codigo } = await gerarCodigoDoRobo(signal)
+      const expiraEm = Date.now() + VALIDADE_DO_CODIGO
+      if (typeof codigo !== 'string') throw new Error('Resposta inválida da API')
       if (!signal.aborted) set({ gerando: false, convite: { codigo, expiraEm, conhecidos: (get().robos ?? robos).map((r) => r.id) } })
     } catch (erro) {
       if (signal.aborted) return
