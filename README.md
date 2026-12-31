@@ -148,11 +148,11 @@ Toda pessoa ou agente que criar uma issue deve seguir o [padrão oficial dos car
 
 1. Pegue uma issue do seu squad e coloque seu nome nela.
 2. Faça a mudança e rode `make check` (ou `make check-<parte>` na parte em que mexeu).
-3. Faça push direto na `main`, se for contribuidor, ou abra um PR com a label do squad e espere **2 aprovações**. Isso é um combinado do time: o GitHub não bloqueia.
+3. Abra um PR para `dev` com a label do squad. Ele entra com os testes verdes e **1 aprovação** de outra pessoa, ou **2** em caminho com [code owner](.github/CODEOWNERS).
 
 ### Verificações
 
-Em cada PR e push na `main`, o GitHub verifica os projetos cujas pastas ou workflows mudaram. Alterar `biome.jsonc` aciona o portal e o robô. Para reproduzir a CI, use Node 26, rode `npm ci` na pasta do projeto e execute os comandos de verificação abaixo. No portal, termine com `npm run build`. Os testes do robô usam simulações e dispensam credenciais e dados pessoais.
+Em cada PR, o GitHub verifica todos os projetos. No push na `main`, verifica só aqueles cujas pastas ou workflows mudaram, e alterar `biome.jsonc` aciona o portal e o robô. Para reproduzir a CI, use Node 26, rode `npm ci` na pasta do projeto e execute os comandos de verificação abaixo. No portal, termine com `npm run build`. Os testes do robô usam simulações e dispensam credenciais e dados pessoais.
 
 O jeito mais simples é `make check`, que roda tudo como na CI. Por baixo, ele chama os comandos abaixo, que são os mesmos em `frontend/` e em `apply_automation/`. Os da API estão em [`backend/README.md`](backend/README.md#verificações).
 
@@ -170,7 +170,7 @@ O passo a passo completo está em [Fluxo de trabalho](PRODUTO.md#fluxo-de-trabal
 
 ### Proteções automáticas
 
-- **`.gitignore` da raiz:** deixa de fora, em qualquer pasta, todo `.env` (menos o `.env.example`), todo PDF, `node_modules/` e `dist/`. Também deixa de fora os dados do robô em `apply_automation/dados/`. O workflow [Repositório](.github/workflows/repositorio.yml) confere essas regras sempre que um `.gitignore` muda.
+- **`.gitignore` da raiz:** deixa de fora, em qualquer pasta, todo `.env` (menos o `.env.example`), todo PDF, `node_modules/` e `dist/`. Também deixa de fora os dados do robô em `apply_automation/dados/`. O workflow [Repositório](.github/workflows/repositorio.yml) confere essas regras em todo PR e, na `main`, sempre que um `.gitignore` muda.
 - **Dependabot:** toda segunda abre um PR de atualização por pasta, com a label do squad que cuida dela: `frontend/`, `apply_automation/`, `backend/` e as Actions. Atualização de versão major vem num PR separado. Revise como qualquer PR.
 
 #### Para o dono do repositório
@@ -179,6 +179,14 @@ Esta parte não dá para fazer por código. Em **Settings → Code security**, l
 
 - **Secret scanning** e **Push protection**: o GitHub recusa um push que tenha token ou senha de verdade.
 - **Dependabot alerts** e **Dependabot security updates**: avisam sobre dependência com falha conhecida e já abrem o PR com a correção.
+
+Em **Settings → Rules → Rulesets**, crie ou ajuste um ruleset para `main` e `dev`. As regras de revisão e de testes só valem depois que você as ligar:
+
+- **Require a pull request before merging**, com **1** aprovação, **Require review from Code Owners** e **Require approval of the most recent reviewable push**.
+- **Require status checks to pass**, com estes nomes exatos: `Backend`, `Portal`, `Robô`, `Robô no Node mínimo` e `Conferir o .gitignore`.
+- **Bypass list** vazia: ninguém pula as regras.
+
+O GitHub não exige a segunda aprovação só nos caminhos com code owner. Confira à mão antes do merge.
 
 ## Licença
 
