@@ -362,9 +362,11 @@ func want[T any](t *testing.T, response *http.Response, status int) T {
 	return value
 }
 
-// minute is a whole minute from now, so the instants match what the API keeps.
+var testsStart = time.Now()
+
+// minute is a whole minute from the start of the tests: two calls agree even if the clock moves to the next minute.
 func minute(from time.Duration) time.Time {
-	return time.Now().Add(from).Truncate(time.Minute)
+	return testsStart.Add(from).Truncate(time.Minute)
 }
 
 func readAll(t *testing.T, response *http.Response) string {

@@ -251,7 +251,7 @@ flowchart LR
 2. **Detalhe** até ela poder ir para Pronta.
 3. **Assuma:** coloque seu nome e mova para Em andamento. 🟡 Uma tarefa por pessoa de cada vez.
 4. **Faça e teste.** Rode os testes da pasta em que mexeu.
-5. **Entregue.** Abra um PR e respeite as verificações e revisões vigentes. A [ADR-0017](docs/adr/0017-governanca-de-branches-ci-e-codeowners.md) descreve a política-alvo de proteção de `dev` e `main`; este pacote não altera workflows ou rulesets. Referencie a issue no PR para `dev`. Reserve `Closes #12` para a entrega completa à branch padrão: em PR para `dev`, o GitHub não fecha a issue automaticamente.
+5. **Entregue.** Abra um PR e respeite as verificações e revisões vigentes. A [ADR-0017](docs/adr/0017-governanca-de-branches-ci-e-codeowners.md) descreve a proteção de `dev` e `main`, e o [README](README.md#para-o-dono-do-repositório) mostra como o dono liga as regras. Referencie a issue no PR para `dev`. Reserve `Closes #12` para a entrega completa à branch padrão: em PR para `dev`, o GitHub não fecha a issue automaticamente.
 
 ### Modelo do card
 

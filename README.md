@@ -182,7 +182,7 @@ Esta parte não dá para fazer por código. Em **Settings → Code security**, l
 
 Em **Settings → Rules → Rulesets**, crie ou ajuste um ruleset para `main` e `dev`. As regras de revisão e de testes só valem depois que você as ligar:
 
-- **Require a pull request before merging**, com **1** aprovação e **Require review from Code Owners**.
+- **Require a pull request before merging**, com **1** aprovação, **Require review from Code Owners** e **Require approval of the most recent reviewable push**.
 - **Require status checks to pass**, com estes nomes exatos: `Backend`, `Portal`, `Robô`, `Robô no Node mínimo` e `Conferir o .gitignore`.
 - **Bypass list** vazia: ninguém pula as regras.
 
