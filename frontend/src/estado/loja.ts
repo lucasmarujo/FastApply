@@ -314,7 +314,8 @@ export const useLoja = create<Loja>((set, get) => ({
                   set({ aviso: { texto: 'Ação desfeita' } })
                 } catch (erro) {
                   bloqueado = limitado(erro)
-                  if (!signal.aborted) set({ aviso: limitado(erro) ? { ...avisoDeLimite(erro), desfazer } : { texto: 'Não foi possível desfazer a mudança de etapa.' } })
+                  if (!signal.aborted)
+                    set({ aviso: limitado(erro) ? { ...avisoDeLimite(erro), desfazer } : { texto: 'Não foi possível desfazer a mudança de etapa.' } })
                 } finally {
                   if (!signal.aborted) liberar()
                   if (!bloqueado) atualizar()
