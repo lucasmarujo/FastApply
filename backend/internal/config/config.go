@@ -34,6 +34,7 @@ const (
 	VarGoogleClientSecret = "GOOGLE_CLIENT_SECRET"
 	VarGoogleKey          = "GOOGLE_CHAVE_CREDENCIAIS"
 	VarGoogleFake         = "GOOGLE_FALSO"
+	VarGoogleInvites      = "GOOGLE_CONVITES"
 )
 
 // googleKeySize is the AES-256 key that encrypts the Google credentials.
@@ -207,6 +208,8 @@ type Google struct {
 	Fake         bool
 	ClientID     string
 	ClientSecret string
+	// Invites lets people turn on the search for invites. It stays off until Google approves the permission.
+	Invites bool
 	// Key encrypts the credentials stored in the database.
 	Key []byte
 }
@@ -223,6 +226,13 @@ func loadGoogle(buscar func(string) (string, bool), reject func(string, ...any))
 		}
 		google.Fake = on
 	}
+	if raw, _ := buscar(VarGoogleInvites); raw != "" {
+		on, err := strconv.ParseBool(raw)
+		if err != nil {
+			reject("a variável %s deve ser true ou false", VarGoogleInvites)
+		}
+		google.Invites = on
+	}
 	google.ClientID, _ = buscar(VarGoogleClientID)
 	google.ClientSecret, _ = buscar(VarGoogleClientSecret)
 	rawKey, _ := buscar(VarGoogleKey)
@@ -234,7 +244,7 @@ func loadGoogle(buscar func(string) (string, bool), reject func(string, ...any))
 		google.Key = key
 	}
 	if google.Fake {
-		google.Enabled = true
+		google.Enabled, google.Invites = true, true
 		if rawKey == "" {
 			google.Key = fakeGoogleKey[:]
 		}

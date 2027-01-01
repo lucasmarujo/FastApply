@@ -38,6 +38,7 @@ func (c *Calendar) syncNow(w http.ResponseWriter, r *http.Request, accountID str
 		defer close(done)
 		c.syncAccount(c.life, accountID, true)
 		c.Wake()
+		c.wakeChecks()
 	})
 	if !started {
 		close(done) // the API is stopping

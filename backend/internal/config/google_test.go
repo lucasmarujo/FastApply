@@ -82,3 +82,20 @@ func TestFakeGoogleOnlyStartsInLocalDevelopment(t *testing.T) {
 		})
 	}
 }
+
+// The search for invites needs a permission Google may have to approve, so it only comes on when asked.
+func TestTheInvitesStayOffUntilTurnedOn(t *testing.T) {
+	real := map[string]string{VarGoogleClientID: "id", VarGoogleClientSecret: "segredo", VarGoogleKey: testKey}
+	cfg, err := Carregar(ambiente(productionWith(real)))
+	if err != nil || cfg.Google.Invites {
+		t.Errorf("by default: %v, %v", cfg.Google.Invites, err)
+	}
+	real[VarGoogleInvites] = "true"
+	if cfg, err = Carregar(ambiente(productionWith(real))); err != nil || !cfg.Google.Invites {
+		t.Errorf("turned on: %v, %v", cfg.Google.Invites, err)
+	}
+	real[VarGoogleInvites] = "sim"
+	if _, err = Carregar(ambiente(productionWith(real))); err == nil || !strings.Contains(err.Error(), VarGoogleInvites) {
+		t.Errorf("not a boolean: %v", err)
+	}
+}

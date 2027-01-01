@@ -109,7 +109,7 @@ func TestTheFakeNeverGivesACalendarIDTwice(t *testing.T) {
 	seen := map[string]bool{}
 	for range 2 {
 		fake := NewFake(address, address.JoinPath("/v1/google-calendar/callback"))
-		refresh, err := fake.Client().Exchange(t.Context(), fakeCode+"ana")
+		refresh, err := fake.Client().Exchange(t.Context(), fakeCode+"ana", Scope)
 		if err != nil {
 			t.Fatal(err)
 		}

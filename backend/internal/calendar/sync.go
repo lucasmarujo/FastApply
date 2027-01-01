@@ -34,7 +34,8 @@ var (
 	errStopping     = errors.New("the API is stopping")
 )
 
-// Run syncs the accounts with changes until ctx ends, then lets the call in flight finish.
+// Run syncs the accounts with changes, and checks their events on the side, until ctx ends. Then it lets the calls in
+// flight finish.
 func (c *Calendar) Run(ctx context.Context) {
 	if !c.enabled() {
 		return
@@ -48,6 +49,10 @@ func (c *Calendar) Run(ctx context.Context) {
 	}()
 	stopLife := context.AfterFunc(ctx, c.end)
 	defer stopLife()
+	// Apart from the sends, so reading many events never holds back a change the person made.
+	var checks sync.WaitGroup
+	defer checks.Wait()
+	checks.Go(func() { c.runChecks(ctx) })
 	ticker := time.NewTicker(roundEvery)
 	defer ticker.Stop()
 	for {

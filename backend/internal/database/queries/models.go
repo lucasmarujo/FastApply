@@ -65,6 +65,15 @@ type GoogleConnection struct {
 	RetryAt           *time.Time
 	LeaseToken        *string
 	LeaseUntil        *time.Time
+	CheckAt           time.Time
+	CheckBeganAt      *time.Time
+	CheckedAt         *time.Time
+	CheckFailures     int32
+	InvitesGranted    bool
+	ReadingInvites    bool
+	InvitesCheckAt    time.Time
+	InvitesBeganAt    *time.Time
+	InvitesFailures   int32
 }
 
 type GoogleEvent struct {
@@ -76,6 +85,28 @@ type GoogleEvent struct {
 	SentVersion    *time.Time
 	SentReminder   *int32
 	RefusedVersion *time.Time
+	CheckedAt      *time.Time
+	Divergence     *string
+	GoogleStartsAt *time.Time
+	GoogleEndsAt   *time.Time
+	DivergedAt     *time.Time
+}
+
+type GoogleIgnoredInvite struct {
+	AccountID string
+	Digest    []byte
+	IgnoredAt time.Time
+}
+
+type GoogleInvite struct {
+	InterviewID   string
+	AccountID     string
+	CalendarID    string
+	GoogleID      string
+	SeenStartsAt  time.Time
+	SeenMinutes   int32
+	SeenCancelled bool
+	CheckedAt     *time.Time
 }
 
 type Interview struct {

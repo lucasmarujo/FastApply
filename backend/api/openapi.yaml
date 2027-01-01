@@ -1261,10 +1261,13 @@ paths:
     patch:
       tags: [Google Agenda]
       operationId: ajustarConexaoGoogle
-      summary: Pausa o envio ou troca o lembrete
+      summary: Pausa o envio, troca o lembrete ou liga a busca de convites
       description: |
-        Mande um dos campos, ou os dois. Trocar o lembrete atualiza também os eventos que já estão no Google e ainda
+        Mande um dos campos, ou mais. Trocar o lembrete atualiza também os eventos que já estão no Google e ainda
         não terminaram. Pausar mantém no Google o que já está lá; religar envia o que mudou na pausa.
+
+        `lerConvites` só pode virar verdadeiro com `permissaoConvites`; sem ela, responde 409. Falso para toda leitura de
+        convites na hora, e as entrevistas já confirmadas ficam como estão.
       security:
         - sessao: []
       requestBody:
@@ -1279,6 +1282,8 @@ paths:
                 lembrete:
                   type: integer
                   enum: [10, 30, 60]
+                lerConvites:
+                  type: boolean
             example:
               lembrete: 60
       responses:
@@ -1398,6 +1403,230 @@ paths:
           $ref: '#/components/responses/ErroInterno'
         '503':
           $ref: '#/components/responses/GoogleIndisponivel'
+  /v1/google-calendar/divergences:
+    get:
+      tags: [Google Agenda]
+      operationId: listarDivergenciasGoogle
+      summary: Lista as entrevistas que a pessoa mudou ou apagou no Google
+      description: |
+        As entrevistas que ainda não terminaram e cujo evento, na agenda FastApply, não está mais como foi enviado. A API
+        confere os eventos a cada 15 minutos, e logo depois de `POST /v1/google-calendar/sync`; `verificadaEm`, na conexão,
+        diz quando foi a última vez. Ela só lê os eventos que criou.
+
+        | `tipo` | O que aconteceu no Google |
+        | --- | --- |
+        | `horario_alterado` | O evento começa ou termina em outra hora, ou virou de dia inteiro |
+        | `removido` | O evento foi apagado ou movido para outra agenda, e não avisa mais |
+
+        Nada muda sozinho: a entrevista continua com o horário do FastApply, e o evento, como a pessoa deixou. A
+        divergência some quando a pessoa desfaz a mudança no Google, ou quando a entrevista ou o lembrete muda no
+        FastApply, o que restaura o evento. Sem conexão, a lista vem vazia.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: As divergências, da entrevista mais próxima para a mais distante.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DivergenciaGoogle'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/google-calendar/invites:
+    get:
+      tags: [Google Agenda]
+      operationId: buscarConvites
+      summary: Busca convites na agenda da pessoa
+      description: |
+        Lê agora, no Google, a agenda principal da pessoa pelos próximos 30 dias, e mostra os eventos criados por outra
+        pessoa para os quais ela foi convidada. Ficam de fora os recusados, os de dia inteiro, os de menos de 5 minutos ou
+        mais de 8 horas, os que o FastApply criou, e os já confirmados ou ignorados. Cada ocorrência de um evento que se
+        repete vem separada.
+
+        Nada do que aparece aqui é gravado.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: Os convites, do mais próximo para o mais distante.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Convite'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '409':
+          description: |
+            A busca está desligada, sem permissão ou sem conexão, ou a agenda FastApply ainda não está pronta no Google. O
+            `detail` diz qual.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          description: O Google não respondeu (`google_com_falha`), ou a busca não está liberada nesta cópia da API (`google_indisponivel`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/google-calendar/invites/confirm:
+    post:
+      tags: [Google Agenda]
+      operationId: confirmarConvite
+      summary: Transforma um convite em entrevista
+      description: |
+        Cria a entrevista na candidatura escolhida, com o título e o horário que estão no Google agora. Confirmar de novo
+        devolve a mesma entrevista, com 200.
+
+        A entrevista não vai para a agenda FastApply, porque o convite já está na agenda da pessoa. A API confere o convite
+        a cada 15 minutos: se ele mudar de horário ou for cancelado, só esta entrevista muda. O que a pessoa editou no
+        FastApply fica até o convite mudar de novo.
+      security:
+        - sessao: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conviteId, candidaturaId]
+              properties:
+                conviteId:
+                  type: string
+                candidaturaId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: O convite já era esta entrevista.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrevista'
+        '201':
+          description: A entrevista criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entrevista'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '404':
+          description: O convite não está mais na agenda, foi recusado ou já passou.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: |
+            A busca está desligada, sem permissão ou sem conexão, ou a agenda FastApply ainda não está pronta no Google. Ou
+            o convite já virou uma entrevista em outra candidatura. O `detail` diz qual.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          description: O Google não respondeu (`google_com_falha`), ou a busca não está liberada nesta cópia da API (`google_indisponivel`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/google-calendar/invites/ignore:
+    post:
+      tags: [Google Agenda]
+      operationId: ignorarConvite
+      summary: Tira um convite das próximas buscas
+      description: |
+        Guarda só um código que não revela qual é o evento. Vale para esta ocorrência, e não para as outras do mesmo evento.
+        O convite não muda no Google.
+      security:
+        - sessao: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conviteId]
+              properties:
+                conviteId:
+                  type: string
+      responses:
+        '204':
+          description: Ignorado.
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '409':
+          description: |
+            A busca está desligada, sem permissão ou sem conexão, ou a agenda FastApply ainda não está pronta no Google. O
+            `detail` diz qual.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '413':
+          $ref: '#/components/responses/PedidoGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+        '503':
+          description: O Google não respondeu (`google_com_falha`), ou a busca não está liberada nesta cópia da API (`google_indisponivel`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /v1/google-calendar/invites/connect:
+    get:
+      tags: [Google Agenda]
+      operationId: permitirConvites
+      summary: Pede ao Google a permissão de ler convites
+      description: |
+        Abra como página, e não com `fetch`. Pede, além da permissão da agenda FastApply, a de ler os eventos da pessoa. Com
+        o aceite, a busca fica ligada e a volta é `?google=convites#integracoes`. Se ela recusar, desmarcar uma permissão ou
+        escolher outra conta Google, nada muda e o envio das entrevistas continua. Precisa de uma conexão que funcione.
+      security:
+        - sessao: []
+      responses:
+        '302':
+          description: Vai para o Google e grava o cookie desta tentativa, que vale 10 minutos. Sem poder pedir, volta ao portal com `erro_google`.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /v1/google-calendar/connect:
     get:
       tags: [Google Agenda]
@@ -1426,7 +1655,8 @@ paths:
       summary: Recebe a volta do Google
       description: |
         Quem chama é o Google. Com a permissão dada, guarda a credencial cifrada e volta ao portal com
-        `?google=conectada#integracoes`. As entrevistas que não terminaram começam a ir para a agenda em seguida.
+        `?google=conectada#integracoes`, ou `?google=convites#integracoes` quando a pessoa foi permitir a leitura de
+        convites. As entrevistas que não terminaram começam a ir para a agenda em seguida.
 
         Sem sucesso, volta com `?erro_google=<código>#integracoes`, e a conexão que existia continua como estava:
 
@@ -1438,7 +1668,9 @@ paths:
         | `sem_permissao` | A pessoa entrou, mas desmarcou a permissão da agenda |
         | `codigo_recusado` | O Google recusou o código |
         | `google_indisponivel` | O Google não respondeu como esperado |
-        | `indisponivel` | Esta cópia da API roda sem o Google configurado |
+        | `indisponivel` | Esta cópia da API roda sem o Google configurado, ou sem a busca de convites |
+        | `sem_conexao` | A busca de convites precisa do Google Agenda conectado antes |
+        | `outra_conta` | A pessoa permitiu os convites em uma conta Google diferente da conectada |
         | `erro_interno` | A API falhou |
       parameters:
         - name: state
@@ -1458,7 +1690,7 @@ paths:
             type: string
       responses:
         '302':
-          description: Volta ao portal, com `google=conectada` ou com `erro_google`.
+          description: Volta ao portal, com `google=conectada`, com `google=convites` ou com `erro_google`.
           headers:
             Location:
               $ref: '#/components/headers/Location'
@@ -1668,6 +1900,7 @@ components:
             - conflito
             - pedido_grande
             - google_indisponivel
+            - google_com_falha
             - robo_nao_pareado
             - codigo_recusado
             - automacao_desligada
@@ -1868,7 +2101,7 @@ components:
     ConexaoGoogle:
       type: object
       additionalProperties: false
-      required: [estado, enviarEntrevistas, lembrete, sincronizando, sincronizadaEm, pendentes, recusadas, googleComFalha, podeReligar]
+      required: [estado, enviarEntrevistas, lembrete, sincronizando, sincronizadaEm, verificadaEm, pendentes, recusadas, googleComFalha, podeReligar, lerConvites, permissaoConvites, convitesDisponiveis]
       properties:
         estado:
           type: string
@@ -1892,6 +2125,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Momento'
             - type: 'null'
+        verificadaEm:
+          description: |
+            Quando a API terminou de conferir, pela última vez, se os eventos no Google continuam como foram enviados.
+            Nulo antes da primeira vez. Uma falha do Google mantém a hora anterior, e a API tenta de novo sozinha.
+          oneOf:
+            - $ref: '#/components/schemas/Momento'
+            - type: 'null'
         pendentes:
           type: integer
           description: Quantas entrevistas ainda precisam ir, mudar ou sair do Google.
@@ -1904,6 +2144,64 @@ components:
         podeReligar:
           type: boolean
           description: Há uma credencial guardada que serve, então religar não precisa abrir o Google.
+        lerConvites:
+          type: boolean
+          description: A busca de convites está ligada. Começa desligada.
+        permissaoConvites:
+          type: boolean
+          description: |
+            A pessoa já deixou o FastApply ler os convites, então ligar a busca não abre o Google. Falso, a busca se liga por
+            `/v1/google-calendar/invites/connect`.
+        convitesDisponiveis:
+          type: boolean
+          description: Esta cópia da API oferece a busca de convites.
+    Convite:
+      type: object
+      additionalProperties: false
+      required: [id, titulo, inicio, minutos, fuso]
+      properties:
+        id:
+          type: string
+          description: Serve só para confirmar ou ignorar.
+        titulo:
+          type: string
+        inicio:
+          $ref: '#/components/schemas/Momento'
+        minutos:
+          type: integer
+          minimum: 5
+          maximum: 480
+        fuso:
+          $ref: '#/components/schemas/Fuso'
+    DivergenciaGoogle:
+      type: object
+      additionalProperties: false
+      required: [entrevistaId, tipo, horarioFastApply, horarioGoogle, detectadaEm]
+      properties:
+        entrevistaId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [horario_alterado, removido]
+        horarioFastApply:
+          $ref: '#/components/schemas/Horario'
+        horarioGoogle:
+          description: Nulo quando o evento foi removido, ou quando virou um evento de dia inteiro.
+          oneOf:
+            - $ref: '#/components/schemas/Horario'
+            - type: 'null'
+        detectadaEm:
+          $ref: '#/components/schemas/Momento'
+    Horario:
+      type: object
+      additionalProperties: false
+      required: [inicio, fim]
+      properties:
+        inicio:
+          $ref: '#/components/schemas/Momento'
+        fim:
+          $ref: '#/components/schemas/Momento'
     ListaCandidaturas:
       type: object
       additionalProperties: false

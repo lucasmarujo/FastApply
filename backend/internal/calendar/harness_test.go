@@ -43,10 +43,14 @@ type connection struct {
 	Reminder     int    `json:"lembrete"`
 	Syncing      bool   `json:"sincronizando"`
 	SyncedAt     *int64 `json:"sincronizadaEm"`
+	CheckedAt    *int64 `json:"verificadaEm"`
 	Pending      int    `json:"pendentes"`
 	Refused      int    `json:"recusadas"`
 	Failing      bool   `json:"googleComFalha"`
 	CanReconnect bool   `json:"podeReligar"`
+	Invites      bool   `json:"lerConvites"`
+	Granted      bool   `json:"permissaoConvites"`
+	Available    bool   `json:"convitesDisponiveis"`
 }
 
 type interview struct {
@@ -70,7 +74,7 @@ func testConfig(key string) config.Config {
 		PublicURL: &url.URL{Scheme: "http", Host: "localhost:8080"},
 		PortalURL: &url.URL{Scheme: "http", Host: "localhost:5173"},
 		Discord:   config.Discord{Fake: true},
-		Google:    config.Google{Enabled: true, Fake: true, Key: sum[:]},
+		Google:    config.Google{Enabled: true, Fake: true, Invites: true, Key: sum[:]},
 	}
 }
 

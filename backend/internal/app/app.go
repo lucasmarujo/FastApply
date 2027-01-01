@@ -64,7 +64,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) *App {
 
 // newCalendar runs without Google when none of its variables is set.
 func newCalendar(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger, app *App) *calendar.Calendar {
-	calendarConfig := calendar.Config{Key: cfg.Google.Key, PortalURL: cfg.PortalURL, Secure: cfg.PublicURL.Scheme == "https"}
+	calendarConfig := calendar.Config{Key: cfg.Google.Key, PortalURL: cfg.PortalURL, Secure: cfg.PublicURL.Scheme == "https", Invites: cfg.Google.Invites}
 	callbackURL := cfg.PublicURL.JoinPath(calendar.CallbackPath)
 	switch {
 	case cfg.Google.Fake:
