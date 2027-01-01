@@ -63,12 +63,19 @@ func NewClient(clientID, clientSecret string, callbackURL *url.URL) *Client {
 
 // AuthorizeURL always shows the consent and the account chooser: the person may be switching accounts,
 // and Google only gives a credential that lasts when it asks for consent.
-func (c *Client) AuthorizeURL(state string) string {
+func (c *Client) AuthorizeURL(state string) string { return c.authorizeURL(state, Scope) }
+
+// AuthorizeInvitesURL also asks to read invites. It names the first permission too, so the new credential does both.
+func (c *Client) AuthorizeInvitesURL(state string) string {
+	return c.authorizeURL(state, Scope+" "+InvitesScope)
+}
+
+func (c *Client) authorizeURL(state, scope string) string {
 	return c.endpoints.Authorize + "?" + url.Values{
 		"client_id":     {c.clientID},
 		"redirect_uri":  {c.callbackURL},
 		"response_type": {"code"},
-		"scope":         {Scope},
+		"scope":         {scope},
 		"access_type":   {"offline"},
 		"prompt":        {"consent select_account"},
 		"state":         {state},
@@ -81,8 +88,8 @@ type tokenAnswer struct {
 	Scope        string `json:"scope"`
 }
 
-// Exchange returns the credential that lasts, after checking that the person granted the calendar.
-func (c *Client) Exchange(ctx context.Context, code string) (refreshToken string, err error) {
+// Exchange returns the credential that lasts, after checking that the person granted every one of the scopes.
+func (c *Client) Exchange(ctx context.Context, code string, scopes ...string) (refreshToken string, err error) {
 	answer, err := c.token(ctx, "exchange the code", url.Values{
 		"grant_type":   {"authorization_code"},
 		"code":         {code},
@@ -94,8 +101,11 @@ func (c *Client) Exchange(ctx context.Context, code string) (refreshToken string
 	if err != nil {
 		return "", err
 	}
-	if !slices.Contains(strings.Fields(answer.Scope), Scope) {
-		return "", ErrScopeDenied
+	granted := strings.Fields(answer.Scope)
+	for _, scope := range scopes {
+		if !slices.Contains(granted, scope) {
+			return "", ErrScopeDenied
+		}
 	}
 	if answer.RefreshToken == "" {
 		return "", fmt.Errorf("%w: exchange the code: no refresh token", ErrUnavailable)

@@ -10,8 +10,10 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -25,6 +27,10 @@ const (
 	fakeAccess     = "falso-acesso:"
 	// noCalendar is the code of a person who unticked the calendar on the consent screen.
 	noCalendar = ":sem-agenda"
+	// withInvites is the code of a person who also let the app read their own calendar.
+	withInvites = ":convites"
+	// fakePage makes every list come in pages, however many events the API asks for.
+	fakePage = 2
 )
 
 // FakeAccounts are the Google accounts the fake knows.
@@ -57,7 +63,9 @@ type fakeHold struct {
 
 type fakeAccount struct {
 	refreshTokens map[string]bool
-	calendars     []*fakeCalendar
+	// noInvites is the person taking back only the permission to read their own calendar.
+	noInvites bool
+	calendars []*fakeCalendar
 }
 
 type fakeCalendar struct {
@@ -136,7 +144,7 @@ func (t fakeTransport) RoundTrip(request *http.Request) (*http.Response, error) 
 
 // FailNext makes the next calls of an operation answer with this status, like Google would.
 // op is "token", "create the calendar", "read the calendar", "create the event", "read the event",
-// "change the event", "delete the event" or "" for any.
+// "change the event", "delete the event", "list the invites", "read the invite" or "" for any.
 func (f *Fake) FailNext(op string, status int, reason string, times int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -291,11 +299,36 @@ func (f *Fake) AddEventAsPerson(account, summary, eventID string, data map[strin
 		}
 	}
 	if target == nil {
-		target = &fakeCalendar{id: summary + "@pessoal.test", summary: summary, events: map[string]*fakeEvent{}}
+		id := summary + "@pessoal.test"
+		if summary == primary {
+			id = primary
+		}
+		target = &fakeCalendar{id: id, summary: summary, events: map[string]*fakeEvent{}}
 		f.accounts[account].calendars = append(f.accounts[account].calendars, target)
 	}
 	target.events[eventID] = &fakeEvent{data: data}
 	target.order = append(target.order, eventID)
+}
+
+// AddInvite puts an event in the person's own calendar. guest is how they answered, or "" when nobody invited them.
+func (f *Fake) AddInvite(account, eventID, summary string, start, end time.Time, zone, guest string) {
+	data := map[string]any{
+		"id": eventID, "summary": summary, "description": "segredo do convite", "eventType": "default",
+		"start":     map[string]any{"dateTime": start.Format(time.RFC3339), "timeZone": zone},
+		"end":       map[string]any{"dateTime": end.Format(time.RFC3339), "timeZone": zone},
+		"organizer": map[string]any{"email": "recrutador@empresa.test", "self": guest == ""},
+	}
+	if guest != "" {
+		data["attendees"] = []any{map[string]any{"email": account + "@exemplo.test", "self": true, "responseStatus": guest}}
+	}
+	f.AddEventAsPerson(account, primary, eventID, data)
+}
+
+// RevokeInvites is the person taking back only the permission to read their own calendar.
+func (f *Fake) RevokeInvites(account string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.accounts[account].noInvites = true
 }
 
 // EditEventAsPerson changes fields of an event the way the person does in Google.
@@ -341,17 +374,28 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f.calls++
-	account := f.accounts[strings.TrimPrefix(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), fakeAccess)]
+	name, invites := strings.CutSuffix(strings.TrimPrefix(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), fakeAccess), withInvites)
+	account := f.accounts[name]
 	if account == nil || !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer "+fakeAccess) {
 		writeGoogleError(w, http.StatusUnauthorized, "authError")
 		return
 	}
 	parts := calendarPath(r)
-	op := operation(r.Method, len(parts))
+	op := operationOf(r)
 	if len(parts) >= 3 && r.Method != http.MethodGet && r.URL.Query().Get("sendUpdates") != "none" {
 		f.loud++
 	}
-	if op == "read the event" {
+	// The permission of the invites only reads, and the other one does not reach the person's own calendars.
+	if len(parts) > 1 && !strings.HasPrefix(parts[1], "agenda") && (!invites || account.noInvites || r.Method != http.MethodGet) {
+		writeGoogleError(w, http.StatusForbidden, "insufficientPermissions")
+		return
+	}
+	// The API must never ask for more of the person's own calendar than it uses.
+	if query := r.URL.Query(); len(parts) > 2 && parts[1] == primary && (!strings.Contains(query.Get("fields"), inviteFields) || query.Get("maxAttendees") != "1") {
+		writeGoogleError(w, http.StatusBadRequest, "invalid")
+		return
+	}
+	if op == "read the event" || op == "read the invite" {
 		f.reads = append(f.reads, parts[3])
 	}
 	if failure, ok := f.takeFailure(op); ok {
@@ -385,6 +429,8 @@ func (f *Fake) route(w http.ResponseWriter, r *http.Request, account *fakeAccoun
 	switch {
 	case len(parts) == 2 && r.Method == http.MethodGet:
 		writeJSON(w, http.StatusOK, map[string]any{"id": calendar.id, "summary": calendar.summary})
+	case len(parts) == 3 && r.Method == http.MethodGet:
+		list(w, r, calendar)
 	case len(parts) == 3 && r.Method == http.MethodPost:
 		f.insert(w, r, calendar)
 	case len(parts) == 4:
@@ -403,7 +449,59 @@ func operationOf(r *http.Request) string {
 	if r.URL.Path == "/token" {
 		return "token"
 	}
-	return operation(r.Method, len(calendarPath(r)))
+	parts := calendarPath(r)
+	if r.Method == http.MethodGet && len(parts) > 2 && parts[1] == primary {
+		if len(parts) == 3 {
+			return "list the invites"
+		}
+		return "read the invite"
+	}
+	return operation(r.Method, len(parts))
+}
+
+// list gives the events that overlap the period, the first to start first, a few at a time.
+func list(w http.ResponseWriter, r *http.Request, calendar *fakeCalendar) {
+	query := r.URL.Query()
+	from, fromErr := time.Parse(time.RFC3339, query.Get("timeMin"))
+	until, untilErr := time.Parse(time.RFC3339, query.Get("timeMax"))
+	skip, _ := strconv.Atoi(query.Get("pageToken"))
+	if fromErr != nil || untilErr != nil || query.Get("singleEvents") != "true" || query.Get("orderBy") != "startTime" {
+		writeGoogleError(w, http.StatusBadRequest, "invalid")
+		return
+	}
+	edge := func(event *fakeEvent, name string) time.Time {
+		fields, _ := event.data[name].(map[string]any)
+		text, _ := fields["dateTime"].(string)
+		at, err := time.Parse(time.RFC3339, text)
+		if err != nil {
+			day, _ := fields["date"].(string)
+			at, _ = time.Parse(time.DateOnly, day)
+		}
+		return at
+	}
+	var events []*fakeEvent
+	for _, event := range calendar.events {
+		if !event.cancelled && edge(event, "end").After(from) && edge(event, "start").Before(until) {
+			events = append(events, event)
+		}
+	}
+	slices.SortFunc(events, func(a, b *fakeEvent) int {
+		if order := edge(a, "start").Compare(edge(b, "start")); order != 0 {
+			return order
+		}
+		return strings.Compare(fmt.Sprint(a.data["id"]), fmt.Sprint(b.data["id"]))
+	})
+	answer := map[string]any{"timeZone": "America/Sao_Paulo"}
+	page := events[min(skip, len(events)):min(skip+fakePage, len(events))]
+	items := []any{}
+	for _, event := range page {
+		items = append(items, withStatus(event.data, "confirmed"))
+	}
+	answer["items"] = items
+	if skip+fakePage < len(events) {
+		answer["nextPageToken"] = strconv.Itoa(skip + fakePage)
+	}
+	writeJSON(w, http.StatusOK, answer)
 }
 
 func operation(method string, parts int) string {
@@ -537,6 +635,7 @@ func (f *Fake) serveToken(w http.ResponseWriter, r *http.Request) {
 	case "authorization_code":
 		rest, ok := strings.CutPrefix(r.PostForm.Get("code"), fakeCode)
 		name, withoutCalendar := strings.CutSuffix(rest, noCalendar)
+		name, invites := strings.CutSuffix(name, withInvites)
 		account := f.accounts[name]
 		if !ok || account == nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_grant"})
@@ -544,10 +643,17 @@ func (f *Fake) serveToken(w http.ResponseWriter, r *http.Request) {
 		}
 		f.issued++
 		refresh := fmt.Sprintf("%s%s:%d", fakeRefresh, name, f.issued)
+		if invites {
+			refresh += withInvites
+			account.noInvites = false
+		}
 		account.refreshTokens[refresh] = true
 		scope := "openid"
 		if !withoutCalendar {
 			scope = Scope
+		}
+		if invites {
+			scope += " " + InvitesScope
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"access_token": fakeAccess + name, "refresh_token": refresh, "scope": scope, "expires_in": 3599})
 	case "refresh_token":
@@ -558,7 +664,11 @@ func (f *Fake) serveToken(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_grant"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"access_token": fakeAccess + name, "scope": Scope, "expires_in": 3599})
+		access := fakeAccess + name
+		if strings.HasSuffix(token, withInvites) {
+			access += withInvites
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"access_token": access, "scope": Scope, "expires_in": 3599})
 	default:
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported_grant_type"})
 	}
@@ -644,7 +754,11 @@ func (f *Fake) consentPage(w http.ResponseWriter, r *http.Request) {
 	}
 	type link struct{ URL, Label string }
 	var links []link
+	invites := strings.Contains(r.URL.Query().Get("scope"), InvitesScope)
 	for _, name := range FakeAccounts {
+		if invites {
+			links = append(links, link{back(url.Values{"code": {fakeCode + name + withInvites}}), "Permitir como " + name + "@exemplo.test, e ler os convites"})
+		}
 		links = append(links,
 			link{back(url.Values{"code": {fakeCode + name}}), "Permitir como " + name + "@exemplo.test"},
 			link{back(url.Values{"code": {fakeCode + name + noCalendar}}), "Entrar como " + name + "@exemplo.test, sem marcar a agenda"})

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/lucasmarujo/FastApply/backend/internal/database/queries"
@@ -33,6 +34,11 @@ const (
 	resultGoogleDown   result = "google_indisponivel"
 	resultUnavailable  result = "indisponivel"
 	resultInternal     result = "erro_interno"
+	resultNotConnected result = "sem_conexao"
+	resultOtherAccount result = "outra_conta"
+
+	// resultInvites is the other success.
+	resultInvites result = "convites"
 )
 
 // connect sends the person to Google. The attempt is tied to this browser and to this FastApply account.
@@ -53,7 +59,7 @@ func attempt(state, accountID string) string { return state + "|" + accountID }
 
 func (c *Calendar) callback(w http.ResponseWriter, r *http.Request, accountID string) {
 	outcome := c.finish(w, r, accountID)
-	if outcome != resultConnected {
+	if outcome != resultConnected && outcome != resultInvites {
 		c.log.InfoContext(r.Context(), "conexão com o Google não feita", "motivo", outcome)
 	}
 	c.back(w, r, outcome)
@@ -77,9 +83,13 @@ func (c *Calendar) finish(w http.ResponseWriter, r *http.Request, accountID stri
 		return resultInvalid
 	}
 
+	if strings.HasPrefix(query.Get("state"), invitesAttempt) {
+		return c.finishInvites(r, accountID, query.Get("code"))
+	}
+
 	ctx, cancel := context.WithTimeout(r.Context(), exchangeTimeout)
 	defer cancel()
-	refresh, err := c.google.Exchange(ctx, query.Get("code"))
+	refresh, err := c.google.Exchange(ctx, query.Get("code"), google.Scope)
 	switch {
 	case errors.Is(err, google.ErrScopeDenied):
 		return resultNoPermission
@@ -108,9 +118,12 @@ func (c *Calendar) finish(w http.ResponseWriter, r *http.Request, accountID stri
 func (c *Calendar) back(w http.ResponseWriter, r *http.Request, outcome result) {
 	target := *c.portal
 	target.Path = "/"
-	if outcome == resultConnected {
+	switch outcome {
+	case resultConnected:
 		target.RawQuery = url.Values{"google": {"conectada"}}.Encode()
-	} else {
+	case resultInvites:
+		target.RawQuery = url.Values{"google": {"convites"}}.Encode()
+	default:
 		target.RawQuery = url.Values{"erro_google": {string(outcome)}}.Encode()
 	}
 	target.Fragment = "integracoes"

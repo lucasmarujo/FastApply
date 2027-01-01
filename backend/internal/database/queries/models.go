@@ -69,6 +69,11 @@ type GoogleConnection struct {
 	CheckBeganAt      *time.Time
 	CheckedAt         *time.Time
 	CheckFailures     int32
+	InvitesGranted    bool
+	ReadingInvites    bool
+	InvitesCheckAt    time.Time
+	InvitesBeganAt    *time.Time
+	InvitesFailures   int32
 }
 
 type GoogleEvent struct {
@@ -85,6 +90,23 @@ type GoogleEvent struct {
 	GoogleStartsAt *time.Time
 	GoogleEndsAt   *time.Time
 	DivergedAt     *time.Time
+}
+
+type GoogleIgnoredInvite struct {
+	AccountID string
+	Digest    []byte
+	IgnoredAt time.Time
+}
+
+type GoogleInvite struct {
+	InterviewID   string
+	AccountID     string
+	CalendarID    string
+	GoogleID      string
+	SeenStartsAt  time.Time
+	SeenMinutes   int32
+	SeenCancelled bool
+	CheckedAt     *time.Time
 }
 
 type Interview struct {

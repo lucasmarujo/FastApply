@@ -31,13 +31,14 @@ const (
 
 var errCheckOver = errors.New("the connection changed during the check")
 
-// runChecks reads the events back from Google until ctx ends.
+// runChecks reads back from Google the events that were sent, and the invites that became interviews, until ctx ends.
 func (c *Calendar) runChecks(ctx context.Context) {
 	ticker := time.NewTicker(checkRoundEvery)
 	defer ticker.Stop()
 	for {
 		for range roundsInARow {
-			if !c.CheckDue(ctx) {
+			checked, followed := c.CheckDue(ctx), c.FollowDue(ctx)
+			if !checked && !followed {
 				break
 			}
 		}

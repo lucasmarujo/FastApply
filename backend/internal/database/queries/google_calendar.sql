@@ -1,19 +1,22 @@
 -- Syncing is a pass in flight, or one about to start because there is work and no wait after a failure.
 -- name: GoogleState :one
 SELECT connected, credential, problem, sending, reminder_minutes, synced_at, checked_at, failures, calendar_id,
+    may_create_calendar, invites_granted, reading_invites,
     (COALESCE(lease_until > now(), false)
         OR (connected AND sending AND problem IS NULL AND change_count > synced_count
             AND (retry_at IS NULL OR retry_at <= now())))::boolean AS syncing
 FROM google_connection
 WHERE account_id = $1;
 
--- Connecting again keeps the preferences and the calendars the account already has.
+-- Connecting again keeps the preferences and the calendars the account already has. The new credential does not read
+-- invites: that is asked for apart.
 -- name: SaveGoogleConnection :exec
 INSERT INTO google_connection (account_id, connected, credential, may_create_calendar, change_count)
 VALUES (@account_id, true, @credential, true, 1)
 ON CONFLICT (account_id) DO UPDATE
 SET connected = true, credential = excluded.credential, problem = NULL, may_create_calendar = true,
-    change_count = google_connection.change_count + 1, failures = 0, retry_at = NULL, lease_token = NULL;
+    change_count = google_connection.change_count + 1, failures = 0, retry_at = NULL, lease_token = NULL,
+    invites_granted = false, reading_invites = false;
 
 -- The account whose last turn ended longest ago goes first, so one with a lot to send does not hold back the others.
 -- name: DueGoogleAccounts :many
@@ -58,6 +61,9 @@ FROM google_calendar
 WHERE account_id = @account_id
 ORDER BY id IS NOT DISTINCT FROM sqlc.narg(current)::uuid DESC, created_at DESC;
 
+-- name: GoogleCalendarAddress :one
+SELECT google_id FROM google_calendar WHERE id = @id AND account_id = @account_id;
+
 -- Kept even when the lease was lost, so a calendar created in Google is never forgotten.
 -- name: AddGoogleCalendar :one
 INSERT INTO google_calendar (account_id, google_id)
@@ -97,6 +103,7 @@ WHERE account_id = @account_id AND lease_token = @token;
 
 -- An interview needs work in a calendar when Google must create, change or delete its event there.
 -- Once an event exists it follows every change, past ones included; a new one is only for an interview that has not ended.
+-- An interview that came from an invite is in Google already, and is never sent.
 -- name: GoogleWork :many
 SELECT i.id, i.title, i.starts_at, i.minutes, i.time_zone, i.cancelled, i.updated_at, a.company, a.role,
     e.generation, e.present, e.sent_version
@@ -104,6 +111,7 @@ FROM interview i
 JOIN application a ON a.id = i.application_id AND a.account_id = i.account_id
 LEFT JOIN google_event e ON e.interview_id = i.id AND e.calendar_id = @calendar_id
 WHERE i.account_id = @account_id
+    AND NOT EXISTS (SELECT FROM google_invite v WHERE v.interview_id = i.id)
     AND (e.refused_version IS DISTINCT FROM i.updated_at OR @retry_refused::boolean)
     AND (
         (i.cancelled AND e.present)
@@ -123,6 +131,7 @@ SELECT count(*) FILTER (WHERE e.refused_version IS DISTINCT FROM i.updated_at) A
 FROM interview i
 LEFT JOIN google_event e ON e.interview_id = i.id AND e.calendar_id = sqlc.narg(calendar_id)::uuid
 WHERE i.account_id = @account_id
+    AND NOT EXISTS (SELECT FROM google_invite v WHERE v.interview_id = i.id)
     AND (
         (i.cancelled AND e.present)
         OR (NOT i.cancelled AND NOT COALESCE(e.present, false) AND i.starts_at + i.minutes * interval '1 minute' > now())
@@ -167,9 +176,11 @@ WHERE account_id = $1;
 UPDATE google_connection
 SET sending = COALESCE(sqlc.narg(sending), sending),
     reminder_minutes = COALESCE(sqlc.narg(reminder), reminder_minutes),
+    reading_invites = COALESCE(sqlc.narg(invites), reading_invites),
     change_count = change_count + 1, retry_at = NULL,
     lease_token = CASE WHEN sqlc.narg(sending)::boolean IS FALSE THEN NULL ELSE lease_token END
-WHERE account_id = @account_id AND connected;
+WHERE account_id = @account_id AND connected
+    AND (invites_granted OR sqlc.narg(invites)::boolean IS NOT TRUE);
 
 -- The Sync button. It allows a new calendar, which is how one deleted in Google comes back, tries refused events again,
 -- and checks the events right after.

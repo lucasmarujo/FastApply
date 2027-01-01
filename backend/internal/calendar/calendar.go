@@ -3,6 +3,8 @@ package calendar
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -51,6 +53,8 @@ type Config struct {
 	Secure bool
 	// AccountsAtOnce is how many accounts sync in parallel in this copy of the API; 0 means 4.
 	AccountsAtOnce int
+	// Invites lets people turn on the search for invites, which needs a permission Google may have to approve first.
+	Invites bool
 }
 
 type Calendar struct {
@@ -64,6 +68,9 @@ type Calendar struct {
 	wake    chan struct{}
 	// wakeCheck makes the check look for due accounts now.
 	wakeCheck chan struct{}
+	invites   bool
+	// inviteKey makes the digests of the ignored invites.
+	inviteKey []byte
 	// atOnce is how many accounts sync in parallel.
 	atOnce int32
 	// life ends when Run stops; the passes the Sync button starts stop with it, and Run waits for them.
@@ -86,6 +93,7 @@ func New(cfg Config, pool *pgxpool.Pool, log *slog.Logger) (*Calendar, error) {
 		wake:      make(chan struct{}, 1),
 		wakeCheck: make(chan struct{}, 1),
 		atOnce:    accountsAtOnce,
+		invites:   cfg.Invites,
 	}
 	c.life, c.end = context.WithCancel(context.Background())
 	if cfg.AccountsAtOnce > 0 {
@@ -96,6 +104,9 @@ func New(cfg Config, pool *pgxpool.Pool, log *slog.Logger) (*Calendar, error) {
 		if c.sealer, err = newSealer(cfg.Key); err != nil {
 			return nil, err
 		}
+		mac := hmac.New(sha256.New, cfg.Key)
+		mac.Write([]byte("fastapply: convites ignorados"))
+		c.inviteKey = mac.Sum(nil)
 	}
 	return c, nil
 }
@@ -110,6 +121,10 @@ func (c *Calendar) Routes(guard Guard, visit Visit) []servidor.Route {
 		{Pattern: "POST " + path + "/disconnect", Handler: guard(c.disconnect)},
 		{Pattern: "POST " + path + "/reconnect", Handler: guard(c.reconnect)},
 		{Pattern: "GET " + path + "/divergences", Handler: guard(c.divergences)},
+		{Pattern: "GET " + invitesPath, Handler: guard(c.searchInvites)},
+		{Pattern: "POST " + invitesPath + "/confirm", Handler: guard(c.confirmInvite)},
+		{Pattern: "POST " + invitesPath + "/ignore", Handler: guard(c.ignoreInvite)},
+		{Pattern: "GET " + invitesPath + "/connect", Handler: visit(c.connectInvites)},
 		{Pattern: "GET " + path + "/connect", Handler: visit(c.connect)},
 		{Pattern: "GET " + CallbackPath, Handler: visit(c.callback)},
 	}
@@ -126,6 +141,10 @@ type response struct {
 	Refused      int64  `json:"recusadas"`
 	Failing      bool   `json:"googleComFalha"`
 	CanReconnect bool   `json:"podeReligar"`
+	// Invites is the search being on; InvitesGranted, that turning it on needs no trip to Google.
+	Invites          bool `json:"lerConvites"`
+	InvitesGranted   bool `json:"permissaoConvites"`
+	InvitesAvailable bool `json:"convitesDisponiveis"`
 }
 
 func (c *Calendar) show(w http.ResponseWriter, r *http.Request, accountID string) {
@@ -168,20 +187,38 @@ func (c *Calendar) adjust(w http.ResponseWriter, r *http.Request, accountID stri
 		}
 		params.Reminder = &reminder
 	}
-	if len(wrong) == 0 && params.Sending == nil && params.Reminder == nil {
-		wrong = []problem.Field{
-			{Name: "enviarEntrevistas", Message: "Envie enviarEntrevistas, lembrete, ou os dois."},
-			{Name: "lembrete", Message: "Envie enviarEntrevistas, lembrete, ou os dois."},
+	if _, sent := body["lerConvites"]; sent {
+		invites, ok := request.Read[bool](body, "lerConvites")
+		if !ok {
+			wrong = append(wrong, problem.Field{Name: "lerConvites", Message: "Use true para buscar convites ou false para parar."})
+		}
+		params.Invites = &invites
+	}
+	if len(wrong) == 0 && params.Sending == nil && params.Reminder == nil && params.Invites == nil {
+		const message = "Envie enviarEntrevistas, lembrete, lerConvites, ou mais de um."
+		for _, name := range []string{"enviarEntrevistas", "lembrete", "lerConvites"} {
+			wrong = append(wrong, problem.Field{Name: name, Message: message})
 		}
 	}
 	if len(wrong) > 0 {
 		request.RefuseFields(w, wrong)
 		return
 	}
+	turningOn := params.Invites != nil && *params.Invites
+	if turningOn && !c.invites {
+		request.Fail(w, r, c.log, errInvitesUnavailable)
+		return
+	}
 	params.AccountID = accountID
 	changed, err := c.queries.SetGooglePreferences(r.Context(), params)
 	if err == nil && changed == 0 {
-		err = errDisconnected
+		var state response
+		if state, err = c.describe(r, accountID); err == nil {
+			err = errDisconnected
+			if turningOn && state.State != stateDisconnected {
+				err = errInvitesNotGranted
+			}
+		}
 	}
 	if err != nil {
 		request.Fail(w, r, c.log, err)
@@ -198,6 +235,7 @@ func (c *Calendar) describe(r *http.Request, accountID string) (response, error)
 		answer.State = stateUnavailable
 		return answer, nil
 	}
+	answer.InvitesAvailable = c.invites
 	row, err := c.queries.GoogleState(r.Context(), accountID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return answer, nil
@@ -206,6 +244,7 @@ func (c *Calendar) describe(r *http.Request, accountID string) (response, error)
 		return answer, err
 	}
 	answer.Sending, answer.Reminder, answer.Syncing, answer.Failing = row.Sending, row.ReminderMinutes, row.Syncing, row.Failures > 0
+	answer.Invites, answer.InvitesGranted = row.ReadingInvites && c.invites, row.InvitesGranted
 	if row.SyncedAt != nil {
 		at := row.SyncedAt.UnixMilli()
 		answer.SyncedAt = &at

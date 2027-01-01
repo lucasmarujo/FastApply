@@ -71,6 +71,9 @@ type response struct {
 	UpdatedAt int64 `json:"atualizadaEm"`
 }
 
+// Response is how every route shows an interview, also the ones of other packages.
+func Response(row queries.FindInterviewRow) any { return toResponse(row) }
+
 func toResponse(row queries.FindInterviewRow) response {
 	return response{
 		ID:            row.ID,

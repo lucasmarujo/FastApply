@@ -74,7 +74,7 @@ Só entra quem é membro do servidor em `DISCORD_SERVIDOR_ID`. Não precisa de b
 
 ### Ligar o Google Agenda
 
-A API cria uma agenda **FastApply** na conta Google da pessoa e mantém nela as entrevistas que não terminaram, com lembrete. Remarcar, cancelar e trocar o lembrete chegam ao evento em segundos. A API não lê os outros compromissos da pessoa nem convida ninguém.
+A API cria uma agenda **FastApply** na conta Google da pessoa e mantém nela as entrevistas que não terminaram, com lembrete. Remarcar, cancelar e trocar o lembrete chegam ao evento em segundos. A API não convida ninguém, e só lê os outros compromissos da pessoa se ela ligar a busca de convites.
 
 O `.env.example` liga o **Google de mentira**, para ninguém precisar de credencial:
 
@@ -88,6 +88,8 @@ Como a API se comporta:
 
 - **O envio é em segundo plano.** Marcar uma entrevista só grava no banco. A API envia em seguida, até 50 entrevistas por vez. Se o Google falhar ou limitar as chamadas, ela tenta de novo depois de 1 minuto, dobrando a espera até 15 minutos. Uma mudança da pessoa ou o botão Sincronizar (`POST /v1/google-calendar/sync`) tentam na hora.
 - **A API confere os eventos a cada 15 minutos**, e logo depois do botão Sincronizar. Se a pessoa mudou o horário ou apagou um evento no Google, `GET /v1/google-calendar/divergences` mostra a diferença, sem mudar a entrevista nem o evento. Ela lê só os eventos que criou, um por um, até 25 por vez, e não lê nada com o envio pausado. A próxima mudança na entrevista restaura o evento.
+- **A busca de convites é opcional e começa desligada.** `GET /v1/google-calendar/invites/connect` pede mais uma permissão ao Google, e `GET /v1/google-calendar/invites` lê a agenda principal da pessoa pelos próximos 30 dias, só quando ela pede. Nada do que aparece é gravado: de um convite ignorado fica um código que não revela o evento, e de um confirmado, a entrevista e o id do evento.
+- **Um convite confirmado não vai para a agenda FastApply**, porque já está na da pessoa. A API confere só esses convites a cada 15 minutos, e a entrevista segue a mudança ou o cancelamento. Conectar de novo pelo Google desliga a busca, e a pessoa a liga outra vez.
 - **Os eventos são privados.** Quem enxerga a agenda da pessoa, como um colega do trabalho, vê só "ocupado".
 - **Desconectar mantém os eventos e o acesso.** Religar (`POST /v1/google-calendar/reconnect`) volta à mesma agenda sem abrir o Google. Para tirar o acesso, a pessoa o remove em https://myaccount.google.com/connections.
 - **Trocar de conta Google** cria uma agenda na conta nova. Os eventos da antiga ficam lá, e ainda avisam.
@@ -98,7 +100,7 @@ Como a API se comporta:
 
 1. Em https://console.cloud.google.com, crie um projeto só para a agenda. **Não use o projeto do Gmail do robô (#36).** O Gmail pede permissões de e-mail, que o Google confere com outras exigências; em projetos separados, a tela de consentimento de cada um mostra só o que ele pede, e uma revisão ou bloqueio de um não para o outro.
 2. Em **APIs e serviços**, ative a **Google Calendar API**.
-3. Em **Google Auth Platform**, configure o aplicativo como **Externo**. Em **Acesso a dados**, adicione só a permissão `https://www.googleapis.com/auth/calendar.app.created`. A tela diz se ela exige verificação antes de publicar.
+3. Em **Google Auth Platform**, configure o aplicativo como **Externo**. Em **Acesso a dados**, adicione só a permissão `https://www.googleapis.com/auth/calendar.app.created`. Para oferecer a busca de convites, adicione também `https://www.googleapis.com/auth/calendar.events.readonly` e ligue `GOOGLE_CONVITES`. A tela diz se ela exige verificação antes de publicar.
 4. Em **Clientes**, crie um cliente do tipo **Aplicativo da Web**. Em **URIs de redirecionamento autorizados**, adicione `http://localhost:8080/v1/google-calendar/callback`. No ar, use o endereço do portal, como `https://fastapply-three.vercel.app/v1/google-calendar/callback`, porque a hospedagem do portal repassa `/v1` para a API.
 5. No `.env`, mude `GOOGLE_FALSO` para `false` e preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_CHAVE_CREDENCIAIS`. Gere a chave com `openssl rand -base64 32`.
 
@@ -128,6 +130,7 @@ A API lê variáveis de ambiente. O arquivo `.env` é só uma ajuda para desenvo
 | `DISCORD_CLIENT_SECRET` | Sem o Discord de mentira | Segredo do aplicativo |
 | `DISCORD_SERVIDOR_ID` | Sem o Discord de mentira | Servidor de que a pessoa precisa ser membro |
 | `GOOGLE_FALSO` | Não | `true` liga o Google de mentira. Só funciona em desenvolvimento e em `localhost` |
+| `GOOGLE_CONVITES` | Não | `true` oferece a busca de convites. Ligue só depois de o Google aprovar a permissão `calendar.events.readonly`. O Google de mentira sempre a oferece |
 | `GOOGLE_CLIENT_ID` | Para o Google de verdade | Identificação do cliente OAuth no Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | Para o Google de verdade | Segredo do cliente OAuth |
 | `GOOGLE_CHAVE_CREDENCIAIS` | Para o Google de verdade | Chave de 32 bytes em base64 que cifra o acesso de cada pessoa no banco |
@@ -162,7 +165,7 @@ A contagem também fica na memória de cada processo: com mais de uma cópia da 
 | `internal/app/` | Monta as rotas a partir da configuração |
 | `internal/application/` | Candidaturas: criar, listar, mudar de etapa, anotar e arquivar |
 | `internal/auth/` | Login, sessões, robôs conectados e a proteção das rotas |
-| `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências, o envio em segundo plano e a conferência dos eventos |
+| `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências, o envio em segundo plano, a conferência dos eventos e a busca de convites |
 | `internal/cookie/` | Cookies da sessão e das tentativas de login e de conexão |
 | `internal/config/` | Leitura e conferência das variáveis de ambiente |
 | `internal/contact/` | Contato com recrutadores: consentimento, limite diário, autorização de envio e histórico |

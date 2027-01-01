@@ -81,6 +81,7 @@ SELECT count(*) FILTER (WHERE e.refused_version IS DISTINCT FROM i.updated_at) A
 FROM interview i
 LEFT JOIN google_event e ON e.interview_id = i.id AND e.calendar_id = $1::uuid
 WHERE i.account_id = $2
+    AND NOT EXISTS (SELECT FROM google_invite v WHERE v.interview_id = i.id)
     AND (
         (i.cancelled AND e.present)
         OR (NOT i.cancelled AND NOT COALESCE(e.present, false) AND i.starts_at + i.minutes * interval '1 minute' > now())
@@ -224,6 +225,22 @@ func (q *Queries) GoogleBatchSent(ctx context.Context, arg GoogleBatchSentParams
 	return err
 }
 
+const googleCalendarAddress = `-- name: GoogleCalendarAddress :one
+SELECT google_id FROM google_calendar WHERE id = $1 AND account_id = $2
+`
+
+type GoogleCalendarAddressParams struct {
+	ID        string
+	AccountID string
+}
+
+func (q *Queries) GoogleCalendarAddress(ctx context.Context, arg GoogleCalendarAddressParams) (string, error) {
+	row := q.db.QueryRow(ctx, googleCalendarAddress, arg.ID, arg.AccountID)
+	var google_id string
+	err := row.Scan(&google_id)
+	return google_id, err
+}
+
 const googleCalendars = `-- name: GoogleCalendars :many
 SELECT id, google_id
 FROM google_calendar
@@ -264,6 +281,7 @@ func (q *Queries) GoogleCalendars(ctx context.Context, arg GoogleCalendarsParams
 
 const googleState = `-- name: GoogleState :one
 SELECT connected, credential, problem, sending, reminder_minutes, synced_at, checked_at, failures, calendar_id,
+    may_create_calendar, invites_granted, reading_invites,
     (COALESCE(lease_until > now(), false)
         OR (connected AND sending AND problem IS NULL AND change_count > synced_count
             AND (retry_at IS NULL OR retry_at <= now())))::boolean AS syncing
@@ -272,16 +290,19 @@ WHERE account_id = $1
 `
 
 type GoogleStateRow struct {
-	Connected       bool
-	Credential      []byte
-	Problem         *string
-	Sending         bool
-	ReminderMinutes int32
-	SyncedAt        *time.Time
-	CheckedAt       *time.Time
-	Failures        int32
-	CalendarID      *string
-	Syncing         bool
+	Connected         bool
+	Credential        []byte
+	Problem           *string
+	Sending           bool
+	ReminderMinutes   int32
+	SyncedAt          *time.Time
+	CheckedAt         *time.Time
+	Failures          int32
+	CalendarID        *string
+	MayCreateCalendar bool
+	InvitesGranted    bool
+	ReadingInvites    bool
+	Syncing           bool
 }
 
 // Syncing is a pass in flight, or one about to start because there is work and no wait after a failure.
@@ -298,6 +319,9 @@ func (q *Queries) GoogleState(ctx context.Context, accountID string) (GoogleStat
 		&i.CheckedAt,
 		&i.Failures,
 		&i.CalendarID,
+		&i.MayCreateCalendar,
+		&i.InvitesGranted,
+		&i.ReadingInvites,
 		&i.Syncing,
 	)
 	return i, err
@@ -310,6 +334,7 @@ FROM interview i
 JOIN application a ON a.id = i.application_id AND a.account_id = i.account_id
 LEFT JOIN google_event e ON e.interview_id = i.id AND e.calendar_id = $1
 WHERE i.account_id = $2
+    AND NOT EXISTS (SELECT FROM google_invite v WHERE v.interview_id = i.id)
     AND (e.refused_version IS DISTINCT FROM i.updated_at OR $3::boolean)
     AND (
         (i.cancelled AND e.present)
@@ -348,6 +373,7 @@ type GoogleWorkRow struct {
 
 // An interview needs work in a calendar when Google must create, change or delete its event there.
 // Once an event exists it follows every change, past ones included; a new one is only for an interview that has not ended.
+// An interview that came from an invite is in Google already, and is never sent.
 func (q *Queries) GoogleWork(ctx context.Context, arg GoogleWorkParams) ([]GoogleWorkRow, error) {
 	rows, err := q.db.Query(ctx, googleWork,
 		arg.CalendarID,
@@ -547,7 +573,8 @@ INSERT INTO google_connection (account_id, connected, credential, may_create_cal
 VALUES ($1, true, $2, true, 1)
 ON CONFLICT (account_id) DO UPDATE
 SET connected = true, credential = excluded.credential, problem = NULL, may_create_calendar = true,
-    change_count = google_connection.change_count + 1, failures = 0, retry_at = NULL, lease_token = NULL
+    change_count = google_connection.change_count + 1, failures = 0, retry_at = NULL, lease_token = NULL,
+    invites_granted = false, reading_invites = false
 `
 
 type SaveGoogleConnectionParams struct {
@@ -555,7 +582,8 @@ type SaveGoogleConnectionParams struct {
 	Credential []byte
 }
 
-// Connecting again keeps the preferences and the calendars the account already has.
+// Connecting again keeps the preferences and the calendars the account already has. The new credential does not read
+// invites: that is asked for apart.
 func (q *Queries) SaveGoogleConnection(ctx context.Context, arg SaveGoogleConnectionParams) error {
 	_, err := q.db.Exec(ctx, saveGoogleConnection, arg.AccountID, arg.Credential)
 	return err
@@ -590,20 +618,28 @@ const setGooglePreferences = `-- name: SetGooglePreferences :execrows
 UPDATE google_connection
 SET sending = COALESCE($1, sending),
     reminder_minutes = COALESCE($2, reminder_minutes),
+    reading_invites = COALESCE($3, reading_invites),
     change_count = change_count + 1, retry_at = NULL,
     lease_token = CASE WHEN $1::boolean IS FALSE THEN NULL ELSE lease_token END
-WHERE account_id = $3 AND connected
+WHERE account_id = $4 AND connected
+    AND (invites_granted OR $3::boolean IS NOT TRUE)
 `
 
 type SetGooglePreferencesParams struct {
 	Sending   *bool
 	Reminder  *int32
+	Invites   *bool
 	AccountID string
 }
 
 // Pausing ends the lease at once, so no new call starts.
 func (q *Queries) SetGooglePreferences(ctx context.Context, arg SetGooglePreferencesParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setGooglePreferences, arg.Sending, arg.Reminder, arg.AccountID)
+	result, err := q.db.Exec(ctx, setGooglePreferences,
+		arg.Sending,
+		arg.Reminder,
+		arg.Invites,
+		arg.AccountID,
+	)
 	if err != nil {
 		return 0, err
 	}
