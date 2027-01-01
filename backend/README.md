@@ -87,6 +87,7 @@ O Google de mentira guarda tudo na memória: reiniciar a API apaga as agendas de
 Como a API se comporta:
 
 - **O envio é em segundo plano.** Marcar uma entrevista só grava no banco. A API envia em seguida, até 50 entrevistas por vez. Se o Google falhar ou limitar as chamadas, ela tenta de novo depois de 1 minuto, dobrando a espera até 15 minutos. Uma mudança da pessoa ou o botão Sincronizar (`POST /v1/google-calendar/sync`) tentam na hora.
+- **A API confere os eventos a cada 15 minutos**, e logo depois do botão Sincronizar. Se a pessoa mudou o horário ou apagou um evento no Google, `GET /v1/google-calendar/divergences` mostra a diferença, sem mudar a entrevista nem o evento. Ela lê só os eventos que criou, um por um, até 25 por vez, e não lê nada com o envio pausado. A próxima mudança na entrevista restaura o evento.
 - **Os eventos são privados.** Quem enxerga a agenda da pessoa, como um colega do trabalho, vê só "ocupado".
 - **Desconectar mantém os eventos e o acesso.** Religar (`POST /v1/google-calendar/reconnect`) volta à mesma agenda sem abrir o Google. Para tirar o acesso, a pessoa o remove em https://myaccount.google.com/connections.
 - **Trocar de conta Google** cria uma agenda na conta nova. Os eventos da antiga ficam lá, e ainda avisam.
@@ -161,7 +162,7 @@ A contagem também fica na memória de cada processo: com mais de uma cópia da 
 | `internal/app/` | Monta as rotas a partir da configuração |
 | `internal/application/` | Candidaturas: criar, listar, mudar de etapa, anotar e arquivar |
 | `internal/auth/` | Login, sessões, robôs conectados e a proteção das rotas |
-| `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências e o envio em segundo plano |
+| `internal/calendar/` | Agenda do FastApply no Google: conexão, preferências, o envio em segundo plano e a conferência dos eventos |
 | `internal/cookie/` | Cookies da sessão e das tentativas de login e de conexão |
 | `internal/config/` | Leitura e conferência das variáveis de ambiente |
 | `internal/contact/` | Contato com recrutadores: consentimento, limite diário, autorização de envio e histórico |

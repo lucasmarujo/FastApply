@@ -1,6 +1,6 @@
 -- Syncing is a pass in flight, or one about to start because there is work and no wait after a failure.
 -- name: GoogleState :one
-SELECT connected, credential, problem, sending, reminder_minutes, synced_at, failures, calendar_id,
+SELECT connected, credential, problem, sending, reminder_minutes, synced_at, checked_at, failures, calendar_id,
     (COALESCE(lease_until > now(), false)
         OR (connected AND sending AND problem IS NULL AND change_count > synced_count
             AND (retry_at IS NULL OR retry_at <= now())))::boolean AS syncing
@@ -138,14 +138,18 @@ INSERT INTO google_event (interview_id, calendar_id, account_id, present)
 VALUES ($1, $2, $3, true)
 ON CONFLICT (interview_id, calendar_id) DO UPDATE SET present = true, sent_version = NULL;
 
+-- What was just sent is what Google has, so any divergence ends here.
 -- name: SentGoogleEvent :exec
-UPDATE google_event SET sent_version = @version, sent_reminder = @reminder, refused_version = NULL
+UPDATE google_event
+SET sent_version = @version, sent_reminder = @reminder, refused_version = NULL,
+    divergence = NULL, diverged_at = NULL, google_starts_at = NULL, google_ends_at = NULL
 WHERE interview_id = @interview_id AND calendar_id = @calendar_id;
 
 -- A deleted event is never restored: the next one gets the next generation, and with it a new id.
 -- name: NextGoogleGeneration :exec
 UPDATE google_event
-SET generation = generation + 1, present = @present, sent_version = sqlc.narg(version)
+SET generation = generation + 1, present = @present, sent_version = sqlc.narg(version),
+    divergence = NULL, diverged_at = NULL, google_starts_at = NULL, google_ends_at = NULL
 WHERE interview_id = @interview_id AND calendar_id = @calendar_id;
 
 -- name: RefuseGoogleEvent :exec
@@ -167,10 +171,11 @@ SET sending = COALESCE(sqlc.narg(sending), sending),
     lease_token = CASE WHEN sqlc.narg(sending)::boolean IS FALSE THEN NULL ELSE lease_token END
 WHERE account_id = @account_id AND connected;
 
--- The Sync button. It allows a new calendar, which is how one deleted in Google comes back, and tries refused events again.
+-- The Sync button. It allows a new calendar, which is how one deleted in Google comes back, tries refused events again,
+-- and checks the events right after.
 -- name: RequestGoogleSync :execrows
 UPDATE google_connection
-SET may_create_calendar = true, problem = NULL, change_count = change_count + 1, retry_at = NULL
+SET may_create_calendar = true, problem = NULL, change_count = change_count + 1, retry_at = NULL, check_at = now()
 WHERE account_id = @account_id AND connected AND sending AND problem IS DISTINCT FROM 'reconectar'
     AND substring(credential FROM 2 FOR 8) = @key_id::bytea;
 
