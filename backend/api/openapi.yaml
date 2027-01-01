@@ -1398,6 +1398,41 @@ paths:
           $ref: '#/components/responses/ErroInterno'
         '503':
           $ref: '#/components/responses/GoogleIndisponivel'
+  /v1/google-calendar/divergences:
+    get:
+      tags: [Google Agenda]
+      operationId: listarDivergenciasGoogle
+      summary: Lista as entrevistas que a pessoa mudou ou apagou no Google
+      description: |
+        As entrevistas que ainda não terminaram e cujo evento, na agenda FastApply, não está mais como foi enviado. A API
+        confere os eventos a cada 15 minutos, e logo depois de `POST /v1/google-calendar/sync`; `verificadaEm`, na conexão,
+        diz quando foi a última vez. Ela só lê os eventos que criou.
+
+        | `tipo` | O que aconteceu no Google |
+        | --- | --- |
+        | `horario_alterado` | O evento começa ou termina em outra hora, ou virou de dia inteiro |
+        | `removido` | O evento foi apagado ou movido para outra agenda, e não avisa mais |
+
+        Nada muda sozinho: a entrevista continua com o horário do FastApply, e o evento, como a pessoa deixou. A
+        divergência some quando a pessoa desfaz a mudança no Google, ou quando a entrevista ou o lembrete muda no
+        FastApply, o que restaura o evento. Sem conexão, a lista vem vazia.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: As divergências, da entrevista mais próxima para a mais distante.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DivergenciaGoogle'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
   /v1/google-calendar/connect:
     get:
       tags: [Google Agenda]
@@ -1868,7 +1903,7 @@ components:
     ConexaoGoogle:
       type: object
       additionalProperties: false
-      required: [estado, enviarEntrevistas, lembrete, sincronizando, sincronizadaEm, pendentes, recusadas, googleComFalha, podeReligar]
+      required: [estado, enviarEntrevistas, lembrete, sincronizando, sincronizadaEm, verificadaEm, pendentes, recusadas, googleComFalha, podeReligar]
       properties:
         estado:
           type: string
@@ -1892,6 +1927,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Momento'
             - type: 'null'
+        verificadaEm:
+          description: |
+            Quando a API terminou de conferir, pela última vez, se os eventos no Google continuam como foram enviados.
+            Nulo antes da primeira vez. Uma falha do Google mantém a hora anterior, e a API tenta de novo sozinha.
+          oneOf:
+            - $ref: '#/components/schemas/Momento'
+            - type: 'null'
         pendentes:
           type: integer
           description: Quantas entrevistas ainda precisam ir, mudar ou sair do Google.
@@ -1904,6 +1946,35 @@ components:
         podeReligar:
           type: boolean
           description: Há uma credencial guardada que serve, então religar não precisa abrir o Google.
+    DivergenciaGoogle:
+      type: object
+      additionalProperties: false
+      required: [entrevistaId, tipo, horarioFastApply, horarioGoogle, detectadaEm]
+      properties:
+        entrevistaId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [horario_alterado, removido]
+        horarioFastApply:
+          $ref: '#/components/schemas/Horario'
+        horarioGoogle:
+          description: Nulo quando o evento foi removido, ou quando virou um evento de dia inteiro.
+          oneOf:
+            - $ref: '#/components/schemas/Horario'
+            - type: 'null'
+        detectadaEm:
+          $ref: '#/components/schemas/Momento'
+    Horario:
+      type: object
+      additionalProperties: false
+      required: [inicio, fim]
+      properties:
+        inicio:
+          $ref: '#/components/schemas/Momento'
+        fim:
+          $ref: '#/components/schemas/Momento'
     ListaCandidaturas:
       type: object
       additionalProperties: false

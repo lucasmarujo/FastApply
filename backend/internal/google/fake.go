@@ -44,6 +44,7 @@ type Fake struct {
 	issued   int
 	calls    int
 	loud     int
+	reads    []string
 	failures []fakeFailure
 	holds    []*fakeHold
 }
@@ -207,6 +208,13 @@ func (f *Fake) Loud() int {
 	return f.loud
 }
 
+// Reads lists the ids of the events that were read, in order.
+func (f *Fake) Reads() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.reads)
+}
+
 // Calendars lists the calendars of an account that were not deleted, by name.
 func (f *Fake) Calendars(account string) []string {
 	f.mu.Lock()
@@ -272,6 +280,24 @@ func (f *Fake) ForgetEvent(account, eventID string) {
 	}
 }
 
+// AddEventAsPerson puts an event of the person in the calendar with this name, which is made if they have none.
+func (f *Fake) AddEventAsPerson(account, summary, eventID string, data map[string]any) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var target *fakeCalendar
+	for _, calendar := range f.accounts[account].calendars {
+		if calendar.summary == summary && !calendar.deleted {
+			target = calendar
+		}
+	}
+	if target == nil {
+		target = &fakeCalendar{id: summary + "@pessoal.test", summary: summary, events: map[string]*fakeEvent{}}
+		f.accounts[account].calendars = append(f.accounts[account].calendars, target)
+	}
+	target.events[eventID] = &fakeEvent{data: data}
+	target.order = append(target.order, eventID)
+}
+
 // EditEventAsPerson changes fields of an event the way the person does in Google.
 func (f *Fake) EditEventAsPerson(account, eventID string, fields map[string]any) {
 	f.mu.Lock()
@@ -324,6 +350,9 @@ func (f *Fake) serve(w http.ResponseWriter, r *http.Request) {
 	op := operation(r.Method, len(parts))
 	if len(parts) >= 3 && r.Method != http.MethodGet && r.URL.Query().Get("sendUpdates") != "none" {
 		f.loud++
+	}
+	if op == "read the event" {
+		f.reads = append(f.reads, parts[3])
 	}
 	if failure, ok := f.takeFailure(op); ok {
 		if failure.done {

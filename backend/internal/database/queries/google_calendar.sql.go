@@ -263,7 +263,7 @@ func (q *Queries) GoogleCalendars(ctx context.Context, arg GoogleCalendarsParams
 }
 
 const googleState = `-- name: GoogleState :one
-SELECT connected, credential, problem, sending, reminder_minutes, synced_at, failures, calendar_id,
+SELECT connected, credential, problem, sending, reminder_minutes, synced_at, checked_at, failures, calendar_id,
     (COALESCE(lease_until > now(), false)
         OR (connected AND sending AND problem IS NULL AND change_count > synced_count
             AND (retry_at IS NULL OR retry_at <= now())))::boolean AS syncing
@@ -278,6 +278,7 @@ type GoogleStateRow struct {
 	Sending         bool
 	ReminderMinutes int32
 	SyncedAt        *time.Time
+	CheckedAt       *time.Time
 	Failures        int32
 	CalendarID      *string
 	Syncing         bool
@@ -294,6 +295,7 @@ func (q *Queries) GoogleState(ctx context.Context, accountID string) (GoogleStat
 		&i.Sending,
 		&i.ReminderMinutes,
 		&i.SyncedAt,
+		&i.CheckedAt,
 		&i.Failures,
 		&i.CalendarID,
 		&i.Syncing,
@@ -415,7 +417,8 @@ func (q *Queries) MarkGoogleProblem(ctx context.Context, arg MarkGoogleProblemPa
 
 const nextGoogleGeneration = `-- name: NextGoogleGeneration :exec
 UPDATE google_event
-SET generation = generation + 1, present = $1, sent_version = $2
+SET generation = generation + 1, present = $1, sent_version = $2,
+    divergence = NULL, diverged_at = NULL, google_starts_at = NULL, google_ends_at = NULL
 WHERE interview_id = $3 AND calendar_id = $4
 `
 
@@ -519,7 +522,7 @@ func (q *Queries) RenewGoogleLease(ctx context.Context, arg RenewGoogleLeasePara
 
 const requestGoogleSync = `-- name: RequestGoogleSync :execrows
 UPDATE google_connection
-SET may_create_calendar = true, problem = NULL, change_count = change_count + 1, retry_at = NULL
+SET may_create_calendar = true, problem = NULL, change_count = change_count + 1, retry_at = NULL, check_at = now()
 WHERE account_id = $1 AND connected AND sending AND problem IS DISTINCT FROM 'reconectar'
     AND substring(credential FROM 2 FOR 8) = $2::bytea
 `
@@ -529,7 +532,8 @@ type RequestGoogleSyncParams struct {
 	KeyID     []byte
 }
 
-// The Sync button. It allows a new calendar, which is how one deleted in Google comes back, and tries refused events again.
+// The Sync button. It allows a new calendar, which is how one deleted in Google comes back, tries refused events again,
+// and checks the events right after.
 func (q *Queries) RequestGoogleSync(ctx context.Context, arg RequestGoogleSyncParams) (int64, error) {
 	result, err := q.db.Exec(ctx, requestGoogleSync, arg.AccountID, arg.KeyID)
 	if err != nil {
@@ -558,7 +562,9 @@ func (q *Queries) SaveGoogleConnection(ctx context.Context, arg SaveGoogleConnec
 }
 
 const sentGoogleEvent = `-- name: SentGoogleEvent :exec
-UPDATE google_event SET sent_version = $1, sent_reminder = $2, refused_version = NULL
+UPDATE google_event
+SET sent_version = $1, sent_reminder = $2, refused_version = NULL,
+    divergence = NULL, diverged_at = NULL, google_starts_at = NULL, google_ends_at = NULL
 WHERE interview_id = $3 AND calendar_id = $4
 `
 
@@ -569,6 +575,7 @@ type SentGoogleEventParams struct {
 	CalendarID  string
 }
 
+// What was just sent is what Google has, so any divergence ends here.
 func (q *Queries) SentGoogleEvent(ctx context.Context, arg SentGoogleEventParams) error {
 	_, err := q.db.Exec(ctx, sentGoogleEvent,
 		arg.Version,

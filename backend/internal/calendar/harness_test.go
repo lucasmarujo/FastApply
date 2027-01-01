@@ -43,6 +43,7 @@ type connection struct {
 	Reminder     int    `json:"lembrete"`
 	Syncing      bool   `json:"sincronizando"`
 	SyncedAt     *int64 `json:"sincronizadaEm"`
+	CheckedAt    *int64 `json:"verificadaEm"`
 	Pending      int    `json:"pendentes"`
 	Refused      int    `json:"recusadas"`
 	Failing      bool   `json:"googleComFalha"`

@@ -62,6 +62,8 @@ type Calendar struct {
 	cookies cookie.Jar
 	log     *slog.Logger
 	wake    chan struct{}
+	// wakeCheck makes the check look for due accounts now.
+	wakeCheck chan struct{}
 	// atOnce is how many accounts sync in parallel.
 	atOnce int32
 	// life ends when Run stops; the passes the Sync button starts stop with it, and Run waits for them.
@@ -75,14 +77,15 @@ type Calendar struct {
 
 func New(cfg Config, pool *pgxpool.Pool, log *slog.Logger) (*Calendar, error) {
 	c := &Calendar{
-		pool:    pool,
-		queries: queries.New(pool),
-		google:  cfg.Client,
-		portal:  cfg.PortalURL,
-		cookies: cookie.Jar{Secure: cfg.Secure},
-		log:     log,
-		wake:    make(chan struct{}, 1),
-		atOnce:  accountsAtOnce,
+		pool:      pool,
+		queries:   queries.New(pool),
+		google:    cfg.Client,
+		portal:    cfg.PortalURL,
+		cookies:   cookie.Jar{Secure: cfg.Secure},
+		log:       log,
+		wake:      make(chan struct{}, 1),
+		wakeCheck: make(chan struct{}, 1),
+		atOnce:    accountsAtOnce,
 	}
 	c.life, c.end = context.WithCancel(context.Background())
 	if cfg.AccountsAtOnce > 0 {
@@ -106,6 +109,7 @@ func (c *Calendar) Routes(guard Guard, visit Visit) []servidor.Route {
 		{Pattern: "POST " + path + "/sync", Handler: guard(c.syncNow)},
 		{Pattern: "POST " + path + "/disconnect", Handler: guard(c.disconnect)},
 		{Pattern: "POST " + path + "/reconnect", Handler: guard(c.reconnect)},
+		{Pattern: "GET " + path + "/divergences", Handler: guard(c.divergences)},
 		{Pattern: "GET " + path + "/connect", Handler: visit(c.connect)},
 		{Pattern: "GET " + CallbackPath, Handler: visit(c.callback)},
 	}
@@ -117,6 +121,7 @@ type response struct {
 	Reminder     int32  `json:"lembrete"`
 	Syncing      bool   `json:"sincronizando"`
 	SyncedAt     *int64 `json:"sincronizadaEm"`
+	CheckedAt    *int64 `json:"verificadaEm"`
 	Pending      int64  `json:"pendentes"`
 	Refused      int64  `json:"recusadas"`
 	Failing      bool   `json:"googleComFalha"`
@@ -204,6 +209,10 @@ func (c *Calendar) describe(r *http.Request, accountID string) (response, error)
 	if row.SyncedAt != nil {
 		at := row.SyncedAt.UnixMilli()
 		answer.SyncedAt = &at
+	}
+	if row.CheckedAt != nil {
+		at := row.CheckedAt.UnixMilli()
+		answer.CheckedAt = &at
 	}
 	usable := row.Credential != nil && c.sealer.mine(row.Credential)
 	switch {
