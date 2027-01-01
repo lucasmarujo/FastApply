@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -54,9 +55,14 @@ func Read[T any](body Fields, name string) (value T, ok bool) {
 
 // Body answers the request itself when the body cannot be read.
 func Body(w http.ResponseWriter, r *http.Request) (body Fields, ok bool) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBody))
+	return BodyUpTo(w, r, MaxBody)
+}
+
+// BodyUpTo is Body for the few routes that need more than MaxBody. The limit is in bytes, in whole KiB.
+func BodyUpTo(w http.ResponseWriter, r *http.Request, limit int64) (body Fields, ok bool) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-		problem.Write(w, http.StatusRequestEntityTooLarge, problem.TooLarge, "O pedido passa de 128 KiB.")
+		problem.Write(w, http.StatusRequestEntityTooLarge, problem.TooLarge, fmt.Sprintf("O pedido passa de %d KiB.", limit>>10))
 		return nil, false
 	}
 	if err != nil || json.Unmarshal(raw, &body) != nil {

@@ -7,6 +7,7 @@ servers:
 tags:
   - name: Login
   - name: Conta
+  - name: Perfil
   - name: Candidaturas
   - name: Entrevistas
   - name: Contato com recrutadores
@@ -198,6 +199,67 @@ paths:
                 $ref: '#/components/schemas/Conta'
         '401':
           $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+  /v1/profile:
+    get:
+      tags: [Perfil]
+      operationId: verPerfil
+      summary: Mostra o perfil e o currículo da própria conta
+      description: |
+        Quem nunca salvou recebe `atualizadoEm` nulo e os textos vazios. Quem salvou tudo vazio recebe os textos vazios
+        com a data em que salvou.
+      security:
+        - sessao: []
+      responses:
+        '200':
+          description: O perfil da conta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '429':
+          $ref: '#/components/responses/MuitosPedidos'
+        '500':
+          $ref: '#/components/responses/ErroInterno'
+    put:
+      tags: [Perfil]
+      operationId: salvarPerfil
+      summary: Salva o perfil e o currículo da própria conta
+      description: |
+        Troca o perfil inteiro: mande todos os campos, com o `atualizadoEm` que veio na leitura. Se o perfil mudou em
+        outro aparelho, a resposta é 409 e nada é salvo. O currículo fica cifrado no banco. O corpo pode ter até 4 MiB.
+      security:
+        - sessao: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Perfil'
+      responses:
+        '200':
+          description: O perfil como ficou.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+        '400':
+          $ref: '#/components/responses/DadosInvalidos'
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/OrigemRecusada'
+        '409':
+          $ref: '#/components/responses/PerfilMudou'
+        '413':
+          $ref: '#/components/responses/PerfilGrande'
+        '422':
+          $ref: '#/components/responses/ValidacaoFalhou'
         '429':
           $ref: '#/components/responses/MuitosPedidos'
         '500':
@@ -1549,6 +1611,31 @@ components:
         criada_em:
           type: string
           format: date-time
+    Perfil:
+      type: object
+      additionalProperties: false
+      required: [nome, cargo, curriculo, atualizadoEm]
+      properties:
+        nome:
+          type: string
+          maxLength: 200
+          description: Em uma linha. Pode ser vazio.
+          example: Maria Silva
+        cargo:
+          type: string
+          maxLength: 200
+          description: O cargo que a pessoa busca, em uma linha. Pode ser vazio.
+          example: Desenvolvedora backend
+        curriculo:
+          type: string
+          maxLength: 300000
+          description: O currículo base, em LaTeX. Pode ser vazio.
+          example: \documentclass{article}
+        atualizadoEm:
+          type: [integer, 'null']
+          format: int64
+          description: Quando o perfil foi salvo, em milissegundos desde 1970 (Unix). Nulo se nunca foi.
+          example: 1797000000000
     Sessao:
       type: object
       additionalProperties: false
@@ -2041,6 +2128,30 @@ components:
             status: 413
             detail: O pedido passa de 128 KiB.
             codigo: pedido_grande
+    PerfilGrande:
+      description: O corpo do pedido passa de 4 MiB.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Request Entity Too Large
+            status: 413
+            detail: O pedido passa de 4096 KiB.
+            codigo: pedido_grande
+    PerfilMudou:
+      description: O perfil mudou depois do `atualizadoEm` enviado. Nada foi salvo; busque de novo antes de repetir.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Seu perfil mudou depois que você abriu. Recarregue para ver como ele está.
+            codigo: conflito
     CandidaturaNaoEncontrada:
       description: Não existe, ou é de outra conta.
       content:

@@ -17,7 +17,9 @@ import (
 	"github.com/lucasmarujo/FastApply/backend/internal/docs"
 	"github.com/lucasmarujo/FastApply/backend/internal/google"
 	"github.com/lucasmarujo/FastApply/backend/internal/interview"
+	"github.com/lucasmarujo/FastApply/backend/internal/keyring"
 	"github.com/lucasmarujo/FastApply/backend/internal/problem"
+	"github.com/lucasmarujo/FastApply/backend/internal/profile"
 	"github.com/lucasmarujo/FastApply/backend/internal/servidor"
 )
 
@@ -46,14 +48,14 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) *App {
 
 	if !cfg.Discord.Fake {
 		client := discord.NewClient(cfg.Discord.ClientID, cfg.Discord.ClientSecret, cfg.Discord.ServerID, callbackURL)
-		app.Routes = append(accountRoutes(authConfig, client, pool, log, app.Calendar), app.fakeGooglePages()...)
+		app.Routes = append(accountRoutes(authConfig, client, pool, cfg.DataKeys, log, app.Calendar), app.fakeGooglePages()...)
 		app.Routes = append(app.Routes, docs.Routes()...)
 		return app
 	}
 
 	fake := discord.NewFake(cfg.PublicURL, callbackURL)
 	pattern, page := fake.Page()
-	routes := accountRoutes(authConfig, fake, pool, log, app.Calendar)
+	routes := accountRoutes(authConfig, fake, pool, cfg.DataKeys, log, app.Calendar)
 	routes = append(routes, servidor.Route{Pattern: pattern, Handler: page})
 	for i := range routes {
 		routes[i].Handler = localOnly(routes[i].Handler)
@@ -96,11 +98,12 @@ func (a *App) fakeGooglePages() []servidor.Route {
 }
 
 // accountRoutes are the ones that log a person in or need them logged in.
-func accountRoutes(cfg auth.Config, provider auth.Provider, pool *pgxpool.Pool, log *slog.Logger, cal *calendar.Calendar) []servidor.Route {
+func accountRoutes(cfg auth.Config, provider auth.Provider, pool *pgxpool.Pool, keys *keyring.Keyring, log *slog.Logger, cal *calendar.Calendar) []servidor.Route {
 	login := auth.New(cfg, provider, pool, log)
 	routes := append(login.Routes(), application.New(pool, login.Protect, log).Routes()...)
 	routes = append(routes, interview.New(pool, login.Protect, log).Routes()...)
 	routes = append(routes, contact.New(pool, login.Protect, login.ProtectRobot, log).Routes()...)
+	routes = append(routes, profile.New(pool, keys, login.Protect, log).Routes()...)
 	return append(routes, cal.Routes(login.Protect, login.Visit)...)
 }
 

@@ -20,7 +20,15 @@ help: ## Mostra esta lista de comandos
 setup: requisitos ## Cria os .env que faltam e instala as dependências
 	@for d in . backend apply_automation; do \
 	  if [ -f "$$d/.env" ]; then echo "mantido: $$d/.env"; \
-	  else cp "$$d/.env.example" "$$d/.env" && echo "criado:  $$d/.env"; fi; \
+	  else cp "$$d/.env.example" "$$d/.env" && echo "criado:  $$d/.env"; novos="$$novos $$d/.env"; fi; \
+	done; \
+	chave=$$(sed -n 's/^CHAVES_DADOS=\([^[:space:]]\{1,\}\).*/\1/p' .env backend/.env | head -n 1); \
+	[ -n "$$chave" ] || chave="dev:$$(node -p 'crypto.randomBytes(32).toString("base64")')"; \
+	for f in $$novos; do \
+	  sed "s|^CHAVES_DADOS=.*|CHAVES_DADOS=$$chave|" "$$f" > "$$f.tmp" && mv "$$f.tmp" "$$f"; \
+	done; \
+	for f in .env backend/.env; do \
+	  grep -q '^CHAVES_DADOS=[^[:space:]]' "$$f" || echo "FALTA em $$f: CHAVES_DADOS. Veja backend/README.md"; \
 	done
 	cd frontend && npm ci
 	cd apply_automation && npm ci

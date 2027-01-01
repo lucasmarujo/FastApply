@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/url"
 	"strconv"
+
+	"github.com/lucasmarujo/FastApply/backend/internal/keyring"
 )
 
 const (
@@ -20,6 +22,7 @@ const (
 	VarPortalURL           = "PORTAL_URL"
 	VarDatabaseURL         = "BANCO_URL"
 	VarProxies             = "API_PROXIES"
+	VarDataKeys            = "CHAVES_DADOS"
 	VarReadLimit           = "API_LIMITE_LEITURAS"
 	VarWriteLimit          = "API_LIMITE_ESCRITAS"
 	VarDiscordClientID     = "DISCORD_CLIENT_ID"
@@ -52,6 +55,8 @@ type Config struct {
 	PublicURL   *url.URL
 	PortalURL   *url.URL
 	DatabaseURL string
+	// DataKeys encrypt the sensitive fields of the database.
+	DataKeys *keyring.Keyring
 	// Proxies is how many proxies of ours stand between the internet and the API.
 	Proxies int
 	// ReadLimit and WriteLimit are requests per minute per account. Zero keeps the default.
@@ -126,6 +131,12 @@ func Carregar(buscar func(string) (string, bool)) (Config, error) {
 	}
 
 	cfg.DatabaseURL = obrigatoria(VarDatabaseURL)
+
+	if raw := obrigatoria(VarDataKeys); raw != "" {
+		if cfg.DataKeys, err = keyring.Parse(raw); err != nil {
+			reject("a variável %s deve ter a chave atual e, na troca, a anterior, como k2:base64,k1:base64, cada uma com 32 bytes em base64, como a saída de `openssl rand -base64 32`", VarDataKeys)
+		}
+	}
 
 	// In production a wrong guess here would make everyone share one login limit, so it has no default.
 	if proxies, _ := buscar(VarProxies); proxies != "" {

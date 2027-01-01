@@ -22,6 +22,7 @@ func developmentWith(changes map[string]string) map[string]string {
 		VarPortalURL:   "http://localhost:5173",
 		VarDatabaseURL: "postgres://localhost/fastapply",
 		VarDiscordFake: "true",
+		VarDataKeys:    "k1:" + testKey,
 	}
 	maps.Copy(values, changes)
 	return values
@@ -37,6 +38,7 @@ func productionWith(changes map[string]string) map[string]string {
 		VarDiscordClientID:     "id",
 		VarDiscordClientSecret: "segredo",
 		VarDiscordServerID:     "42",
+		VarDataKeys:            "k1:" + testKey,
 	}
 	maps.Copy(values, changes)
 	return values
@@ -92,7 +94,7 @@ func TestCarregarDizOQueEstaErradoSemMostrarValores(t *testing.T) {
 			}
 			for _, variavel := range []string{
 				VarEndereco, VarNivelLog, VarPublicURL, VarPortalURL, VarDatabaseURL,
-				VarDiscordClientID, VarDiscordClientSecret, VarDiscordServerID, VarProxies,
+				VarDiscordClientID, VarDiscordClientSecret, VarDiscordServerID, VarProxies, VarDataKeys,
 			} {
 				if !strings.Contains(err.Error(), variavel) {
 					t.Errorf("o erro não cita %s: %v", variavel, err)
@@ -124,6 +126,7 @@ func TestInvalidValuesAreRefusedWithoutBeingShown(t *testing.T) {
 		"proxies is negative":        {productionWith(map[string]string{VarProxies: "-1"}), VarProxies},
 		"read limit is not a number": {developmentWith(map[string]string{VarReadLimit: secret}), VarReadLimit},
 		"write limit is zero":        {developmentWith(map[string]string{VarWriteLimit: "0"}), VarWriteLimit},
+		"data key is not a key":      {productionWith(map[string]string{VarDataKeys: "k1:" + secret}), VarDataKeys},
 		"hosts differ":               {developmentWith(map[string]string{VarPortalURL: "http://127.0.0.1:5173"}), VarPortalURL},
 		"production without https": {productionWith(map[string]string{
 			VarPublicURL: "http://fastapply.test", VarPortalURL: "http://fastapply.test",

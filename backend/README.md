@@ -2,7 +2,7 @@
 
 API em Go que guarda os dados e vai ligar o portal, o robô e o MCP.
 
-Hoje ela tem o login pelo Discord, guarda as candidaturas e as entrevistas de cada pessoa e leva as entrevistas para uma agenda do FastApply no Google. O portal já usa o login, mas ainda mostra candidaturas e agenda de exemplo.
+Hoje ela tem o login pelo Discord, guarda o perfil com o currículo, as candidaturas e as entrevistas de cada pessoa e leva as entrevistas para uma agenda do FastApply no Google. O portal já usa o login, mas ainda mostra candidaturas e agenda de exemplo.
 
 ## Rodar
 
@@ -16,6 +16,8 @@ Só na primeira vez, crie a configuração:
 cd backend
 cp .env.example .env
 ```
+
+Preencha a `CHAVES_DADOS` com `dev:` e a saída de `openssl rand -base64 32`. Se você também sobe a API com Docker, use a mesma chave do `.env` da raiz, porque o banco é o mesmo. O `make setup`, na raiz, já faz isso nos arquivos que cria.
 
 Depois, suba o banco pela raiz do repositório e a API em `backend/`:
 
@@ -48,6 +50,12 @@ Duas regras evitam perder dados. Quem chama a API precisa seguir as duas, nas ca
 - **Ao mudar**, mande a `atualizadaEm` que está na tela: na candidatura, ao mudar etapa ou notas; na entrevista, ao remarcar ou cancelar. Se a resposta for 409, ela mudou em outro lugar: busque de novo antes de repetir.
 
 Uma entrevista guarda o `inicio` como instante, em milissegundos, e o `fuso` em que a pessoa marcou, com nome IANA, como `America/Sao_Paulo`. A consulta por período traz as entrevistas que tocam o período, sem as canceladas.
+
+### Salvar o perfil e o currículo
+
+`GET /v1/profile` traz o nome, o cargo e o currículo `.tex` da conta. Em quem nunca salvou, `atualizadoEm` vem nulo. `PUT /v1/profile` troca o perfil inteiro: mande todos os campos e o `atualizadoEm` que veio na leitura, mesmo nulo. Se o perfil mudou em outro aparelho, a resposta é 409 e nada é salvo.
+
+O currículo aceita até 300.000 caracteres. Por isso, só esta rota aceita um corpo de até 4 MiB; as outras param em 128 KiB.
 
 ### Contato com recrutadores
 
@@ -118,6 +126,7 @@ A API lê variáveis de ambiente. O arquivo `.env` é só uma ajuda para desenvo
 | `API_URL_PUBLICA` | Sim | Endereço da API visto pelo navegador, sem caminho |
 | `PORTAL_URL` | Sim | Endereço do portal, para onde a pessoa volta depois do login |
 | `BANCO_URL` | Sim | Endereço do PostgreSQL 18 ou mais novo |
+| `CHAVES_DADOS` | Sim | Chaves que cifram o currículo no banco, como `id:base64`. Veja [Trocar a chave dos dados](#trocar-a-chave-dos-dados) |
 | `API_PROXIES` | Em produção | Quantos servidores nossos repassam o pedido até a API e acrescentam o IP no `X-Forwarded-For`. Sem nenhum, `0` |
 | `API_LIMITE_LEITURAS` | Não | Pedidos `GET` por minuto que cada conta pode fazer. O padrão é `120` |
 | `API_LIMITE_ESCRITAS` | Não | Pedidos que mudam algo (`POST`, `PATCH`, `DELETE`) por minuto, por conta. O padrão é `30` |
@@ -136,6 +145,14 @@ Se algo faltar ou estiver errado, a API não sobe e diz qual variável arrumar, 
 As três variáveis do Google de verdade vão juntas. Sem nenhuma delas e sem `GOOGLE_FALSO`, a API sobe, avisa no log que a agenda está desligada e responde `estado` `indisponivel`; as rotas que mudam a conexão respondem 503. Com só parte delas, a API não sobe.
 
 `API_URL_PUBLICA` e `PORTAL_URL` precisam ter o mesmo nome de host. Em produção, precisam ser o mesmo endereço `https`: a hospedagem do portal repassa `/v1` para a API, e o endereço cadastrado no Discord é o do portal.
+
+### Trocar a chave dos dados
+
+A `CHAVES_DADOS` guarda a chave atual e, durante uma troca, a anterior. Cada chave tem 32 bytes em base64 (`openssl rand -base64 32`) e um id à sua escolha, de até 32 letras, números, `_` ou `-`. Guarde-a como um segredo, fora do git e do banco: **sem ela, os currículos salvos não abrem mais.**
+
+1. Coloque a chave nova na frente e mantenha a antiga: `CHAVES_DADOS=k2:<nova>,k1:<antiga>`. Nunca reaproveite um id.
+2. Reinicie a API. O que foi cifrado com a antiga continua abrindo, e cada perfil salvo passa para a nova.
+3. Só tire a antiga quando nenhum currículo depender dela: `SELECT count(*) FROM base_resume WHERE key_id <> 'k2'` precisa dar zero. Quem não salva o perfil de novo continua na antiga.
 
 ### Bloqueio por tentativas
 
@@ -168,9 +185,11 @@ A contagem também fica na memória de cada processo: com mais de uma cópia da 
 | `internal/database/` | Conexão, migrações e consultas do PostgreSQL |
 | `internal/discord/` | Conversa com o Discord, e o Discord de mentira |
 | `internal/google/` | Conversa com o Google, e o Google de mentira |
+| `internal/keyring/` | Chaves que cifram os campos sensíveis do banco |
 | `internal/interview/` | Entrevistas: marcar, remarcar, cancelar e consultar por período |
 | `internal/docs/` | A página do Swagger e o contrato publicado |
 | `internal/problem/` | Formato único de erro, o da RFC 9457 |
+| `internal/profile/` | Perfil da pessoa: nome, cargo e currículo cifrado |
 | `internal/request/` | O que todo assunto repete: ler o corpo e a consulta, recusar e responder |
 | `internal/servidor/` | Servidor HTTP, rotas e registro dos pedidos |
 
